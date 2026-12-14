@@ -98,44 +98,74 @@ export default {
       }
     }
 
-    // 3. AI Full Recipe or Visual Story Generator
+    // 3. AI Full Recipe or Visual Story Generator (Strict JSON Schema + Object/String Handling)
     if (url.pathname === "/api/generate-guide" && request.method === "POST") {
       try {
         const body = await request.json();
-        const details = String(body.details || "").trim().slice(0, 1200);
+        const details = String(body.details || "").trim().slice(0, 1500);
         const type = body.type === "routine" ? "routine" : "recipe";
 
         if (!details) {
           return new Response(JSON.stringify({ error: "Please write some details first." }), { status: 400, headers: jsonHeaders });
         }
 
-        const systemPrompt = `You create simple, clear, accessible step-by-step ${type === "routine" ? "visual stories" : "recipes"} using easy-to-read Australian English. Return ONLY valid JSON with no markdown or extra text, matching this exact structure:
-{
-  "title": "Short clear title",
-  "category": "${type === "routine" ? "Morning Routine" : "Lunch"}",
-  "difficulty": "Easy",
-  "time": "10 Mins",
-  "desc": "One simple sentence explaining the goal.",
-  "ingredients": ["item 1", "item 2"],
-  "tools": ["tool 1", "tool 2"],
-  "steps": [
-    { "text": "Clear single-action instruction.", "warning": "Optional short safety tip or empty string", "timerSeconds": 0 }
-  ]
-}
-For a visual story (routine), keep ingredients and tools as empty arrays []. Keep each step focused on one simple action.`;
+        const validCategories = type === "routine"
+          ? ["Morning Routine", "Evening Routine", "Self-Care", "Community / Work"]
+          : ["Breakfast", "Lunch", "Dinner", "Snacks"];
+
+        const systemPrompt = type === "routine"
+          ? `You are an Australian Occupational Therapist creating a clear, supportive, step-by-step visual story. Write in calm, simple Australian English. Break the activity into small, sequential, single-action steps (4 to 8 steps). Include a short safety or sensory reminder in "warning" only when genuinely helpful (otherwise ""). Set "timerSeconds" to a realistic number of seconds if a step involves waiting or timing (e.g. 120 for brushing teeth, 20 for washing hands), otherwise 0. Keep "ingredients" and "tools" as empty arrays.`
+          : `You are an Australian Occupational Therapist creating an accessible, easy-to-follow step-by-step recipe. Write in calm, simple Australian English using Australian terms (e.g. bench, frying pan, baking tray, capsicum, mince, tomato sauce). List every needed ingredient with clear quantities in "ingredients" and every kitchen item in "tools". Break the cooking process into small, single-action steps (5 to 10 steps). Include a clear, calm safety reminder in "warning" for hot surfaces, sharp knives, or steam (otherwise ""). Set "timerSeconds" to realistic cooking/cooling seconds when helpful, otherwise 0.`;
+
+        const guideSchema = {
+          type: "object",
+          properties: {
+            title: { type: "string" },
+            category: { type: "string", enum: validCategories },
+            difficulty: { type: "string", enum: ["Easy", "Medium", "More Steps"] },
+            time: { type: "string" },
+            desc: { type: "string" },
+            ingredients: { type: "array", items: { type: "string" } },
+            tools: { type: "array", items: { type: "string" } },
+            steps: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  text: { type: "string" },
+                  warning: { type: "string" },
+                  timerSeconds: { type: "integer" }
+                },
+                required: ["text", "warning", "timerSeconds"]
+              }
+            }
+          },
+          required: ["title", "category", "difficulty", "time", "desc", "ingredients", "tools", "steps"]
+        };
 
         const llmRes = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
           messages: [
             { role: "system", content: systemPrompt },
             { role: "user", content: details }
           ],
-          max_tokens: 900
+          response_format: {
+            type: "json_schema",
+            json_schema: guideSchema
+          },
+          max_tokens: 1600
         });
 
-        const rawText = String(llmRes?.response || "").trim();
-        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-        if (!jsonMatch) throw new Error("Could not structure guide.");
-        const parsed = JSON.parse(jsonMatch[0]);
+        let parsed = llmRes?.response;
+        if (typeof parsed === "string") {
+          const cleaned = parsed.replace(/```json\s*/gi, "").replace(/```/g, "").trim();
+          const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+          if (!jsonMatch) throw new Error("AI response did not contain valid JSON.");
+          parsed = JSON.parse(jsonMatch[0]);
+        }
+
+        if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.steps) || !parsed.steps.length) {
+          throw new Error("Could not structure guide.");
+        }
 
         return new Response(JSON.stringify(parsed), { headers: jsonHeaders });
       } catch (err) {
@@ -201,7 +231,7 @@ For a visual story (routine), keep ingredients and tools as empty arrays []. Kee
       return new Response(JSON.stringify({ status: "ok" }), { headers: jsonHeaders });
     }
 
-    // 7. Admin Direct Publish / Upsert Single Guide (Auto-Published & Shared)
+    // 7. Admin Direct Publish / Upsert Single Guide
     if (url.pathname === "/api/admin/upsert-guide" && request.method === "POST") {
       const { adminKey, guide, previousId } = await request.json();
       if (!env.ADMIN_KEY || adminKey !== env.ADMIN_KEY) {
@@ -215,20 +245,17 @@ For a visual story (routine), keep ingredients and tools as empty arrays []. Kee
       const targetId = previousId || guide.id || `community-${Date.now()}`;
       guide.id = targetId;
 
-      // Remove from pending queue if it came from a submission
       const pendingRaw = await env.FTT_STORE.get("pending_ideas");
       const pending = pendingRaw ? JSON.parse(pendingRaw) : [];
       const filteredPending = pending.filter(item => item.id !== targetId && item.id !== previousId);
       await env.FTT_STORE.put("pending_ideas", JSON.stringify(filteredPending));
 
-      // Un-delete if previously deleted
       const deletedRaw = await env.FTT_STORE.get("deleted_guides");
       const deletedIds = deletedRaw ? JSON.parse(deletedRaw) : [];
       if (deletedIds.includes(targetId)) {
         await env.FTT_STORE.put("deleted_guides", JSON.stringify(deletedIds.filter(x => x !== targetId)));
       }
 
-      // Upsert into public approved_ideas list
       const approvedRaw = await env.FTT_STORE.get("approved_ideas");
       const approved = approvedRaw ? JSON.parse(approvedRaw) : [];
       const existingIdx = approved.findIndex(item => item.id === targetId || item.id === previousId);
@@ -242,7 +269,7 @@ For a visual story (routine), keep ingredients and tools as empty arrays []. Kee
       return new Response(JSON.stringify({ status: "published", guide }), { headers: jsonHeaders });
     }
 
-    // 8. Admin Delete Guide (Works for Pending, Approved, and Built-in Premade Guides)
+    // 8. Admin Delete Guide
     if (url.pathname === "/api/admin/delete-guide" && request.method === "POST") {
       const { adminKey, id } = await request.json();
       if (!env.ADMIN_KEY || adminKey !== env.ADMIN_KEY) {
@@ -252,17 +279,14 @@ For a visual story (routine), keep ingredients and tools as empty arrays []. Kee
         return new Response(JSON.stringify({ error: "Missing guide ID." }), { status: 400, headers: jsonHeaders });
       }
 
-      // Remove from pending_ideas
       const pendingRaw = await env.FTT_STORE.get("pending_ideas");
       const pending = pendingRaw ? JSON.parse(pendingRaw) : [];
       await env.FTT_STORE.put("pending_ideas", JSON.stringify(pending.filter(item => item.id !== id)));
 
-      // Remove from approved_ideas
       const approvedRaw = await env.FTT_STORE.get("approved_ideas");
       const approved = approvedRaw ? JSON.parse(approvedRaw) : [];
       await env.FTT_STORE.put("approved_ideas", JSON.stringify(approved.filter(item => item.id !== id)));
 
-      // Record in deleted_guides so built-in data.js items stay hidden
       const deletedRaw = await env.FTT_STORE.get("deleted_guides");
       const deletedIds = deletedRaw ? JSON.parse(deletedRaw) : [];
       if (!deletedIds.includes(id)) {

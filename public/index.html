@@ -3,329 +3,651 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fast Track Therapy - Accessible Recipes & Visual Routines</title>
+<title>Fast Track Therapy - Accessible Recipes & Visual Stories</title>
 <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
 <script src="./data.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap');
 
+/* == Root Tokens & Base Styles = */
 :root {
-  --ftt-green-dark: #173934;
-  --ftt-accent-light: #A3D55D;
-  --ftt-accent-mid: #027F63;
-  --ftt-calm-bg: #EDF8F7;
+  --ftt-lime: #a3d55d;
+  --ftt-lime-hover: #b3e172;
+  --ftt-teal: #027f63;
+  --ftt-dark-green: #173934;
+  --ftt-dark-green-deep: #071614;
+  --ftt-calm-blue: #edf8f7;
+  --ftt-sage-tint: #e0f1ed;
   --ftt-charcoal: #222625;
-  --ftt-border: #d4e7e4;
+  --ftt-white: #ffffff;
+  --ftt-border: #d5e5e3;
+  --ftt-border-strong: #9ec4bf;
   --ftt-danger: #c5221f;
-  --ftt-star: #f59e0b;
+  --ftt-radius-card: 10px;
+  --ftt-radius-pill: 999px;
+  --ftt-font-heading: 'Montserrat', sans-serif;
+  --ftt-font-body: 'Nunito', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 * { box-sizing: border-box; }
+
 body {
   margin: 0;
-  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  color: var(--ftt-charcoal);
-  background: #fafdfc;
-  padding-bottom: 60px;
+  font-family: var(--ftt-font-body);
+  color: var(--ftt-white);
+  background: var(--ftt-dark-green);
+  padding-bottom: 64px;
+  overflow-x: clip;
 }
 
 svg, svg * { pointer-events: none !important; }
-button, .ftt-visual-tile, .ftt-star-btn, .ftt-nav-link, .ftt-library-tile, .ftt-dot, .ftt-mode-pill { cursor: pointer !important; user-select: none; }
+button, .ftt-visual-tile, .ftt-library-tile, .ftt-dot-btn, .ftt-nav-btn, .ftt-toggle-option {
+  cursor: pointer !important;
+  user-select: none;
+}
 
-/* Sticky Header */
+/* === Sticky Navigation Header === */
 .ftt-header {
-  position: sticky; top: 0; z-index: 999;
-  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 999;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
   padding: 14px clamp(16px, 4vw, 48px);
-  background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px);
-  border-bottom: 2px solid var(--ftt-border);
+  background: var(--ftt-white);
 }
+
 .ftt-nav-logo { height: 42px; width: auto; }
-.ftt-nav-links { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
-.ftt-nav-link {
-  background: none; border: none; font-family: 'Montserrat', sans-serif;
-  font-weight: 700; font-size: 15px; color: var(--ftt-charcoal); padding: 6px 0;
-  border-bottom: 3px solid transparent;
-}
-.ftt-nav-link.active { border-bottom-color: var(--ftt-green-dark); color: var(--ftt-green-dark); }
+.ftt-nav-links { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
-/* Mode Switcher Bar */
-.ftt-mode-bar {
-  display: flex; justify-content: center; gap: 10px;
-  padding: 18px 16px 4px;
+/* ==== Buttons (Zero Emojis) ==== */
+.ftt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 22px;
+  border-radius: var(--ftt-radius-pill);
+  font-family: var(--ftt-font-heading);
+  font-weight: 700;
+  font-size: 14px;
+  border: none;
+  background: var(--ftt-lime);
+  color: var(--ftt-dark-green);
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
-.ftt-mode-pill {
-  font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 15px;
-  padding: 10px 22px; border-radius: 30px; border: 2px solid var(--ftt-border);
-  background: #fff; color: var(--ftt-green-dark); transition: all 0.2s;
+.ftt-btn:hover { background: var(--ftt-lime-hover); }
+.ftt-btn--active { background: var(--ftt-dark-green); color: var(--ftt-white); }
+.ftt-btn--active:hover { background: var(--ftt-dark-green-deep); }
+
+.ftt-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: var(--ftt-radius-pill);
+  font-family: var(--ftt-font-heading);
+  font-weight: 700;
+  font-size: 14px;
+  border: none;
+  background: var(--ftt-calm-blue);
+  color: var(--ftt-dark-green);
 }
-.ftt-mode-pill.active {
-  background: var(--ftt-green-dark); color: var(--ftt-accent-light); border-color: var(--ftt-green-dark);
+.ftt-btn-secondary:hover { background: var(--ftt-sage-tint); }
+
+.ftt-btn-small {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: var(--ftt-radius-pill);
+  font-family: var(--ftt-font-heading);
+  font-weight: 700;
+  font-size: 12px;
+  border: none;
+  background: var(--ftt-calm-blue);
+  color: var(--ftt-dark-green);
+}
+.ftt-btn-small:hover { background: var(--ftt-sage-tint); }
+.ftt-btn-small--accent { background: var(--ftt-teal); color: var(--ftt-white); }
+.ftt-btn-small--accent:hover { background: var(--ftt-dark-green); }
+
+/* == Segmented Mode Toggle == */
+.ftt-toggle-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 24px 16px 8px;
 }
 
-/* Controls & Buttons */
-.ftt-cta-pill {
-  background: var(--ftt-accent-light); color: var(--ftt-green-dark);
-  font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 15px;
-  padding: 12px 24px; border-radius: 40px; border: 2px solid var(--ftt-green-dark);
-}
-.ftt-btn-outline {
-  background: #fff; border: 2px solid var(--ftt-border);
-  padding: 8px 14px; border-radius: 10px; font-family: 'Montserrat', sans-serif;
-  font-weight: 700; font-size: 13px; color: var(--ftt-green-dark);
-}
-.ftt-btn-pill-small {
-  background: var(--ftt-calm-bg); border: 1px solid var(--ftt-border);
-  color: var(--ftt-accent-mid); font-family: 'Montserrat', sans-serif;
-  font-weight: 700; font-size: 12px; padding: 6px 12px; border-radius: 20px;
-}
-.ftt-btn-ai {
-  background: linear-gradient(135deg, #173934, #027F63); border: none;
-  color: #fff; font-family: 'Montserrat', sans-serif;
-  font-weight: 700; font-size: 12px; padding: 6px 12px; border-radius: 20px;
-}
-.ftt-alert-banner {
-  padding: 12px 16px; border-radius: 10px; margin-bottom: 18px; font-weight: 700;
-  border: 2px solid #bcdbd5; background: var(--ftt-calm-bg); color: var(--ftt-green-dark);
+.ftt-segmented-toggle {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--ftt-dark-green-deep);
+  border-radius: var(--ftt-radius-pill);
+  padding: 4px;
+  width: min(440px, 92vw);
 }
 
-/* Search Row */
-.ftt-search-container { padding: 14px clamp(16px, 4vw, 48px) 10px; max-width: 820px; margin: 0 auto; }
+.ftt-toggle-thumb {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  height: calc(100% - 8px);
+  background: var(--ftt-lime);
+  border-radius: var(--ftt-radius-pill);
+  transition: transform 0.25s ease;
+}
+
+.ftt-segmented-toggle[data-mode="routine"] .ftt-toggle-thumb {
+  transform: translateX(100%);
+}
+
+.ftt-toggle-option {
+  position: relative;
+  z-index: 1;
+  background: none;
+  border: none;
+  padding: 10px 14px;
+  font-family: var(--ftt-font-heading);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ftt-white);
+  transition: color 0.2s ease;
+}
+
+.ftt-toggle-option.active { color: var(--ftt-dark-green); }
+
+/* === Search & Filter Row === */
+.ftt-search-container {
+  padding: 16px clamp(16px, 4vw, 48px) 8px;
+  max-width: 820px;
+  margin: 0 auto;
+}
 .ftt-search-filter-row { display: flex; gap: 12px; }
 @media (max-width: 600px) { .ftt-search-filter-row { flex-direction: column; } }
-.ftt-category-select, .ftt-search-bar {
-  padding: 13px 18px; font-size: 15px; border: 2px solid var(--ftt-border);
-  border-radius: 30px; background: #fff; outline: none;
-}
-.ftt-category-select { font-family: 'Montserrat', sans-serif; font-weight: 700; color: var(--ftt-green-dark); flex-shrink: 0; }
-.ftt-search-bar { flex: 1; color: var(--ftt-charcoal); }
-.ftt-swipe-instruction { font-size: 13px; font-weight: 700; color: #637773; margin-top: 8px; text-align: center; }
 
-/* Carousel */
+.ftt-category-select, .ftt-search-bar {
+  padding: 13px 20px;
+  font-size: 15px;
+  border: none;
+  border-radius: var(--ftt-radius-pill);
+  background: var(--ftt-white);
+  color: var(--ftt-charcoal);
+  outline: none;
+}
+.ftt-category-select {
+  font-family: var(--ftt-font-heading);
+  font-weight: 700;
+  color: var(--ftt-dark-green);
+  flex-shrink: 0;
+}
+.ftt-search-bar { flex: 1; }
+
+/* == Flat Cards & Carousel Track = */
 .ftt-scroll-track {
-  display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
-  gap: 24px; padding: 16px clamp(16px, 5vw, 64px) 24px;
-  scrollbar-width: thin; scrollbar-color: var(--ftt-accent-mid) #edf8f7;
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  gap: 24px;
+  padding: 18px clamp(16px, 5vw, 64px) 16px;
+  scrollbar-width: none;
 }
-.ftt-recipe-slide { flex: 0 0 88vw; max-width: 680px; scroll-snap-align: center; margin: 0 auto; }
+.ftt-scroll-track::-webkit-scrollbar { display: none; }
+
+.ftt-recipe-slide {
+  flex: 0 0 88vw;
+  max-width: 660px;
+  scroll-snap-align: center;
+  margin: 0 auto;
+}
+
 .ftt-card {
-  background: #fff; border: 3px solid var(--ftt-border); border-radius: 24px;
-  overflow: hidden; box-shadow: 0 6px 20px rgba(23,57,52,0.08); display: flex; flex-direction: column;
+  background: var(--ftt-white);
+  color: var(--ftt-charcoal);
+  border-radius: var(--ftt-radius-card);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
 }
+
 .ftt-card-visual {
-  height: clamp(210px, 28vw, 300px); background: var(--ftt-calm-bg);
-  display: flex; align-items: center; justify-content: center; overflow: hidden;
+  height: clamp(210px, 28vw, 290px);
+  background: var(--ftt-calm-blue);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
 }
 .ftt-card-visual img { width: 100%; height: 100%; object-fit: cover; }
-.ftt-card-visual svg { width: 84px; height: 84px; fill: var(--ftt-green-dark); }
-.ftt-card-content { padding: 22px; flex: 1; display: flex; flex-direction: column; }
-.ftt-card-title { font-family: 'Montserrat', sans-serif; font-size: 24px; font-weight: 800; color: var(--ftt-green-dark); margin: 0 0 6px 0; }
-.ftt-card-details { font-size: 14px; font-weight: 700; color: var(--ftt-accent-mid); margin-bottom: 10px; }
-.ftt-card-desc { font-size: 16px; line-height: 1.5; color: #434c4a; margin-bottom: 18px; flex: 1; }
-.ftt-card-btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
-.ftt-btn-start {
-  background: var(--ftt-accent-light); color: var(--ftt-green-dark);
-  font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 17px;
-  padding: 13px 18px; border-radius: 12px; border: 2px solid var(--ftt-green-dark); flex: 2; min-width: 180px;
-}
-.ftt-carousel-dots { display: flex; justify-content: center; gap: 8px; padding-bottom: 16px; flex-wrap: wrap; padding-inline: 16px; }
-.ftt-dot { width: 10px; height: 10px; background: #d4e7e4; border-radius: 50%; }
-.ftt-dot.active { background: var(--ftt-green-dark); width: 26px; border-radius: 8px; }
+.ftt-card-visual svg { width: 80px; height: 80px; fill: var(--ftt-dark-green); }
 
-/* Player / Cooking View */
+.ftt-card-content { padding-top: 16px; flex: 1; display: flex; flex-direction: column; }
+.ftt-card-title {
+  font-family: var(--ftt-font-heading);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ftt-dark-green);
+  margin: 0 0 6px 0;
+}
+.ftt-card-details { font-size: 14px; font-weight: 700; color: var(--ftt-teal); margin-bottom: 10px; }
+.ftt-card-desc { font-size: 16px; line-height: 1.5; color: var(--ftt-charcoal); margin: 0 0 18px 0; flex: 1; }
+.ftt-card-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.ftt-card-actions .ftt-btn { flex: 1; min-width: 160px; }
+
+/* === Carousel Controls (Matching Global Stylesheet) === */
+.ftt-carousel-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 660px;
+  margin: 12px auto 0;
+  padding: 0 16px;
+}
+
+.ftt-dots-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--ftt-calm-blue);
+  padding: 10px 16px;
+  border-radius: var(--ftt-radius-pill);
+}
+
+.ftt-dot-btn {
+  background: none;
+  border: none;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ftt-dot-indicator {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--ftt-radius-pill);
+  background: var(--ftt-border-strong);
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.ftt-dot-btn.active .ftt-dot-indicator {
+  width: 22px;
+  background: var(--ftt-dark-green);
+}
+
+.ftt-nav-arrows { display: flex; gap: 10px; }
+
+.ftt-nav-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--ftt-calm-blue);
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ftt-dark-green);
+  transition: background-color 0.2s ease, opacity 0.2s ease;
+}
+.ftt-nav-btn:hover { background: var(--ftt-sage-tint); }
+.ftt-nav-btn:disabled { opacity: 0.4; cursor: default !important; }
+
+/* ==== Player View (Steps & Checklist) ==== */
 .ftt-cook-bar {
-  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
-  padding: 14px clamp(16px, 4vw, 48px); background: #fff; border-bottom: 1px solid var(--ftt-border); gap: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 14px clamp(16px, 4vw, 48px);
+  background: var(--ftt-dark-green-deep);
+  gap: 12px;
 }
 .ftt-prog-container { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 200px; max-width: 420px; }
-.ftt-prog-label { font-weight: 800; font-size: 14px; white-space: nowrap; }
-.ftt-prog-bar { flex: 1; height: 16px; background: #e2ece9; border-radius: 10px; overflow: hidden; }
-.ftt-prog-fill { height: 100%; background: var(--ftt-accent-light); transition: width 0.3s ease; }
-.ftt-cook-body { max-width: 860px; margin: 24px auto; padding: 0 16px; }
+.ftt-prog-label { font-weight: 700; font-size: 14px; white-space: nowrap; color: var(--ftt-white); }
+.ftt-prog-bar { flex: 1; height: 14px; background: rgba(255, 255, 255, 0.2); border-radius: var(--ftt-radius-pill); overflow: hidden; }
+.ftt-prog-fill { height: 100%; background: var(--ftt-lime); transition: width 0.3s ease; }
+.ftt-cook-body { max-width: 820px; margin: 24px auto; padding: 0 16px; }
 
-/* Visual Prep Item Cards (Step 0) */
-.ftt-checklist-grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 20px; }
+.ftt-checklist-grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 18px; }
 @media (min-width: 600px) { .ftt-checklist-grid { grid-template-columns: 1fr 1fr; } }
-.ftt-checklist-group { background: #fafdfc; border: 1px solid var(--ftt-border); border-radius: 14px; padding: 16px; }
-.ftt-checklist-group h4 { font-family: 'Montserrat', sans-serif; font-size: 15px; margin: 0 0 12px 0; color: var(--ftt-green-dark); }
+.ftt-checklist-group { background: var(--ftt-calm-blue); border-radius: 6px; padding: 14px; }
+.ftt-checklist-group h4 { font-family: var(--ftt-font-heading); font-size: 15px; margin: 0 0 10px 0; color: var(--ftt-dark-green); }
 .ftt-prep-item-card {
-  display: flex; align-items: center; gap: 12px; background: #fff;
-  border: 2px solid var(--ftt-border); border-radius: 12px; padding: 8px 12px; margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--ftt-white);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
 }
 .ftt-prep-thumb {
-  width: 44px; height: 44px; border-radius: 8px; background: var(--ftt-calm-bg);
-  display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  background: var(--ftt-calm-blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
 }
 .ftt-prep-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.ftt-prep-thumb svg { width: 22px; height: 22px; fill: var(--ftt-green-dark); }
+.ftt-prep-thumb svg { width: 22px; height: 22px; fill: var(--ftt-dark-green); }
 
-/* Steps */
-.ftt-step-box { background: #fff; border: 3px solid var(--ftt-border); border-radius: 20px; padding: 22px; margin-bottom: 24px; }
-.ftt-step-box.inactive { opacity: 0.48; filter: grayscale(35%); }
-.ftt-step-box.active-step { opacity: 1; border-color: var(--ftt-accent-mid); box-shadow: 0 0 0 4px rgba(2,127,99,0.22); }
-.ftt-step-box.completed { opacity: 0.88; background: #f7fcf9; border-color: var(--ftt-accent-light); }
-.ftt-step-num { font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 20px; color: var(--ftt-green-dark); margin-bottom: 12px; }
+/* Flat Step Cards (10px radius, zero shadows, zero borders) */
+.ftt-step-box {
+  background: var(--ftt-white);
+  color: var(--ftt-charcoal);
+  border-radius: var(--ftt-radius-card);
+  padding: 20px;
+  margin-bottom: 20px;
+  transition: opacity 0.25s ease;
+}
+.ftt-step-box.inactive { opacity: 0.55; }
+.ftt-step-box.active-step { opacity: 1; outline: 3px solid var(--ftt-lime); }
+.ftt-step-box.completed { opacity: 0.9; background: var(--ftt-calm-blue); }
+
+.ftt-step-num { font-family: var(--ftt-font-heading); font-weight: 700; font-size: 19px; color: var(--ftt-dark-green); margin-bottom: 12px; }
 .ftt-step-media {
-  width: 100%; height: clamp(180px, 28vw, 260px); border-radius: 14px; background: var(--ftt-calm-bg);
-  display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 16px;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  max-height: 360px;
+  border-radius: 6px;
+  background: var(--ftt-calm-blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin-bottom: 16px;
 }
-.ftt-step-media img { width: 100%; height: 100%; object-fit: cover; }
-.ftt-step-media svg { width: 75px; height: 75px; fill: var(--ftt-green-dark); }
-.ftt-step-text { font-size: 19px; font-weight: 700; line-height: 1.5; margin-bottom: 14px; }
+.ftt-step-media img { width: 100%; height: 100%; object-fit: contain; }
+.ftt-step-media svg { width: 72px; height: 72px; fill: var(--ftt-dark-green); }
+.ftt-step-text { font-size: 18px; font-weight: 700; line-height: 1.5; margin-bottom: 14px; }
+
 .ftt-step-warning {
-  display: flex; align-items: flex-start; gap: 8px; background: #fde8e8;
-  border-left: 5px solid var(--ftt-danger); border-radius: 10px; padding: 12px 14px;
-  color: var(--ftt-danger); font-weight: 700; font-size: 15px; margin-bottom: 16px;
+  background: #fde8e8;
+  border-left: 4px solid var(--ftt-danger);
+  border-radius: 6px;
+  padding: 12px 14px;
+  color: var(--ftt-danger);
+  font-weight: 700;
+  font-size: 15px;
+  margin-bottom: 16px;
 }
-.ftt-timer-card { background: #fdfefe; border: 2px solid #bcdbd5; border-radius: 14px; padding: 14px 18px; margin-bottom: 18px; }
-.ftt-timer-digits { font-family: 'Montserrat', monospace; font-weight: 800; font-size: 24px; color: var(--ftt-green-dark); }
-.ftt-timer-track { width: 100%; height: 16px; background: #e2ece9; border-radius: 8px; overflow: hidden; margin: 8px 0 10px; }
-.ftt-timer-bar { height: 100%; width: 100%; background: var(--ftt-accent-light); transition: width 1s linear; }
+
+.ftt-timer-card { background: var(--ftt-calm-blue); border-radius: 6px; padding: 14px 16px; margin-bottom: 16px; }
+.ftt-timer-digits { font-family: var(--ftt-font-heading); font-weight: 700; font-size: 22px; color: var(--ftt-dark-green); }
+.ftt-timer-track { width: 100%; height: 14px; background: var(--ftt-border); border-radius: var(--ftt-radius-pill); overflow: hidden; margin: 8px 0 10px; }
+.ftt-timer-bar { height: 100%; width: 100%; background: var(--ftt-teal); transition: width 1s linear; }
+
 .ftt-step-btn-check {
-  background: var(--ftt-accent-light); color: var(--ftt-green-dark); font-family: 'Montserrat', sans-serif;
-  font-weight: 800; font-size: 16px; padding: 12px 18px; border-radius: 12px; border: 2px solid var(--ftt-green-dark); width: 100%;
+  width: 100%;
+  min-height: 46px;
+  border-radius: var(--ftt-radius-pill);
+  border: none;
+  background: var(--ftt-lime);
+  color: var(--ftt-dark-green);
+  font-family: var(--ftt-font-heading);
+  font-weight: 700;
+  font-size: 15px;
 }
-.ftt-step-box.completed .ftt-step-btn-check { background: var(--ftt-accent-mid); color: #fff; border-color: var(--ftt-accent-mid); }
+.ftt-step-box.completed .ftt-step-btn-check { background: var(--ftt-teal); color: var(--ftt-white); }
 
-/* Modals & Helpers */
+/* == Modals & Celebration Burst == */
 .ftt-modal-overlay {
-  position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-  background: rgba(23,57,52,0.65); backdrop-filter: blur(4px); z-index: 99999;
-  display: flex; align-items: center; justify-content: center; padding: 16px;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(7, 22, 20, 0.78);
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
 }
-.ftt-modal-box { background: #fff; border-radius: 20px; padding: 24px; max-width: 680px; width: 100%; max-height: 85vh; display: flex; flex-direction: column; }
-.ftt-modal-close { background: none; border: none; font-size: 26px; color: #777; }
+.ftt-modal-box {
+  background: var(--ftt-white);
+  color: var(--ftt-charcoal);
+  border-radius: var(--ftt-radius-card);
+  padding: 24px;
+  max-width: 660px;
+  width: 100%;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+}
+.ftt-modal-close { background: none; border: none; font-size: 26px; color: var(--ftt-charcoal); line-height: 1; }
 .ftt-library-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; overflow-y: auto; padding: 8px 0; }
-.ftt-library-tile { background: #fafdfc; border: 2px solid var(--ftt-border); border-radius: 10px; padding: 6px; text-align: center; }
-.ftt-library-tile img { width: 100%; height: 76px; object-fit: cover; border-radius: 6px; }
+.ftt-library-tile { background: var(--ftt-calm-blue); border-radius: 6px; padding: 6px; text-align: center; }
+.ftt-library-tile img { width: 100%; height: 80px; object-fit: contain; border-radius: 4px; background: var(--ftt-white); }
 
-/* Celebration */
 .ftt-celebration-box {
-  position: relative; background: #fff; border: 4px solid var(--ftt-accent-light);
-  border-radius: 24px; padding: 36px 24px; text-align: center; max-width: 460px; width: 100%; overflow: hidden;
+  position: relative;
+  background: var(--ftt-white);
+  color: var(--ftt-charcoal);
+  border-radius: var(--ftt-radius-card);
+  padding: 36px 24px;
+  text-align: center;
+  max-width: 440px;
+  width: 100%;
+  overflow: visible;
 }
-.ftt-badge-celebrate {
-  display: inline-block; background: var(--ftt-green-dark); color: var(--ftt-accent-light);
-  font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 14px; padding: 6px 20px; border-radius: 30px;
-}
-.ftt-confetti-piece { position: absolute; width: 10px; height: 14px; opacity: 0.8; animation: fttConfettiDrop 2.5s infinite ease-out; }
-@keyframes fttConfettiDrop { 0% { transform: translateY(-30px) rotate(0deg); opacity: 1; } 100% { transform: translateY(350px) rotate(360deg); opacity: 0; } }
 
-/* Form Layouts */
-.ftt-create-box { max-width: 860px; margin: 24px auto; background: #fff; border: 2px solid var(--ftt-border); border-radius: 20px; padding: clamp(20px, 4vw, 36px); }
-.ftt-grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
-.ftt-grid-3 { display: grid; grid-template-columns: 1fr; gap: 14px; }
-@media (min-width: 600px) {
-  .ftt-grid-2 { grid-template-columns: 1.5fr 1fr; }
-  .ftt-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+.ftt-finish-btn-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
-.ftt-field { margin-bottom: 20px; }
-label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 14px; margin-bottom: 6px; color: var(--ftt-green-dark); }
-.ftt-input { width: 100%; padding: 12px 14px; border: 2px solid var(--ftt-border); border-radius: 10px; font-size: 15px; font-family: 'Nunito', sans-serif; }
+
+.ftt-finish-btn-wrap .ftt-btn {
+  position: relative;
+  z-index: 2;
+}
+
+.ftt-confetti-origin {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.ftt-confetti-piece {
+  position: absolute;
+  top: -6px;
+  left: -5px;
+  width: 10px;
+  height: 12px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: fttBurstOut 1.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fttBurstOut {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(0.4);
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(1);
+    opacity: 0;
+  }
+}
+
+/* === Creator & Admin Form Layouts === */
+.ftt-create-box {
+  max-width: 840px;
+  margin: 24px auto;
+  background: var(--ftt-white);
+  color: var(--ftt-charcoal);
+  border-radius: var(--ftt-radius-card);
+  padding: clamp(20px, 4vw, 32px);
+}
+.ftt-grid-3 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 600px) { .ftt-grid-3 { grid-template-columns: 1fr 1fr 1fr; } }
+.ftt-field { margin-bottom: 18px; }
+label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; font-size: 14px; margin-bottom: 6px; color: var(--ftt-dark-green); }
+.ftt-input {
+  width: 100%;
+  padding: 11px 14px;
+  border: 2px solid var(--ftt-border);
+  border-radius: 6px;
+  font-size: 15px;
+  font-family: var(--ftt-font-body);
+}
 .ftt-between-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px; }
 .ftt-mini-list, .ftt-step-list { display: flex; flex-direction: column; gap: 10px; }
-.ftt-mini-row { display: flex; align-items: center; gap: 10px; background: #fafdfc; border: 1px solid var(--ftt-border); border-radius: 10px; padding: 8px 12px; flex-wrap: wrap; }
-.ftt-step-builder-row { background: #fafdfc; border: 2px solid var(--ftt-border); border-radius: 14px; padding: 16px; }
-.ftt-actions-row { display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
+.ftt-mini-row { display: flex; align-items: center; gap: 10px; background: var(--ftt-calm-blue); border-radius: 6px; padding: 8px 10px; flex-wrap: wrap; }
+.ftt-step-builder-row { background: var(--ftt-calm-blue); border-radius: 6px; padding: 14px; }
+.ftt-actions-row { display: flex; gap: 12px; margin-top: 22px; flex-wrap: wrap; }
 
-/* Visual Selector Strip */
 .ftt-visual-selector-strip { display: flex; gap: 8px; overflow-x: auto; padding: 6px 2px; align-items: center; }
 .ftt-visual-tile {
-  width: 56px; height: 56px; flex: 0 0 56px; background: #fff; border: 2px solid var(--ftt-border);
-  border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 6px; position: relative;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  background: var(--ftt-white);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  position: relative;
 }
-.ftt-visual-tile.active { background: var(--ftt-accent-light); border-color: var(--ftt-green-dark); }
-.ftt-upload-tile { border-style: dashed; font-size: 11px; font-weight: 800; font-family: 'Montserrat', sans-serif; color: var(--ftt-accent-mid); flex-direction: column; }
+.ftt-visual-tile.active { background: var(--ftt-lime); }
+.ftt-upload-tile { font-size: 11px; font-weight: 700; font-family: var(--ftt-font-heading); color: var(--ftt-teal); flex-direction: column; }
 .ftt-upload-tile input { display: none; }
-.ftt-upload-tile img { position: absolute; top:0; left:0; width:100%; height:100%; object-fit:cover; border-radius:8px; }
+.ftt-upload-tile img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
 
-/* A4 Print Formatting */
+.ftt-alert-banner {
+  padding: 12px 16px;
+  border-radius: 6px;
+  margin-bottom: 16px;
+  font-weight: 700;
+  background: var(--ftt-calm-blue);
+  color: var(--ftt-dark-green);
+}
+
 @media print {
   @page { size: A4 portrait; margin: 12mm 15mm; }
   body * { visibility: hidden; }
   #ftt-app, #ftt-view-cooking, #ftt-cook-body, #ftt-cook-body * { visibility: visible !important; }
   #ftt-app { position: absolute; left: 0; top: 0; width: 100% !important; background: #fff !important; padding: 0 !important; }
-  .ftt-header, .ftt-mode-bar, .ftt-cook-bar, .ftt-timer-card, .ftt-step-btn-check, .ftt-modal-overlay { display: none !important; }
+  .ftt-header, .ftt-toggle-wrap, .ftt-cook-bar, .ftt-timer-card, .ftt-step-btn-check, .ftt-modal-overlay { display: none !important; }
   .ftt-step-box, #cook-step-0, .ftt-checklist-group, .ftt-step-warning {
-    break-inside: avoid !important; page-break-inside: avoid !important; border: 2px solid #999 !important; background: #fff !important; margin-bottom: 14px !important; opacity: 1 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    border: 1px solid #999 !important;
+    background: #fff !important;
+    margin-bottom: 14px !important;
+    opacity: 1 !important;
   }
 }
 </style>
 </head>
 <body>
 
-<div id="ftt-app" class="ftt-scope">
+<div id="ftt-app">
   <!-- Sticky Header -->
   <header class="ftt-header">
     <img src="https://static1.squarespace.com/static/66906c130d87e9751a8611f0/t/6aa888c2a58fbd4530b7cf09/1789429955005/FTT+min+dark+long+balanced.webp" alt="Fast Track Therapy" class="ftt-nav-logo" />
-    <nav class="ftt-nav-links">
-      <button type="button" class="ftt-nav-link active" id="nav-btn-browse" onclick="fttSwitchView('browse')">Library</button>
-      <button type="button" class="ftt-nav-link" id="nav-btn-create" onclick="fttSwitchView('create')">+ Create Guide</button>
-      <label class="ftt-btn-outline" style="margin:0;">
-        Import File (.json)
-        <input type="file" accept=".json,application/json" style="display:none;" onchange="fttImportFile(event)" />
-      </label>
+    <nav class="ftt-nav-links" aria-label="Main tool navigation">
+      <button type="button" class="ftt-btn ftt-btn--active" id="nav-btn-browse" onclick="fttSwitchView('browse')">Library</button>
+      <button type="button" class="ftt-btn" id="nav-btn-create" onclick="fttOpenNewCreator()">New Recipe</button>
     </nav>
   </header>
 
   <!-- BROWSE VIEW -->
-  <main id="ftt-view-browse" class="ftt-view">
-    <div class="ftt-mode-bar">
-      <button type="button" class="ftt-mode-pill active" id="mode-pill-recipe" onclick="fttSetBrowseMode('recipe')">🍳 Accessible Recipes</button>
-      <button type="button" class="ftt-mode-pill" id="mode-pill-routine" onclick="fttSetBrowseMode('routine')">📋 Visual Routines</button>
+  <main id="ftt-view-browse">
+    <div class="ftt-toggle-wrap">
+      <div class="ftt-segmented-toggle" id="ftt-mode-toggle" data-mode="recipe" role="group" aria-label="Content mode switch">
+        <div class="ftt-toggle-thumb" aria-hidden="true"></div>
+        <button type="button" class="ftt-toggle-option active" id="mode-opt-recipe" onclick="fttSetBrowseMode('recipe')">Accessible Recipes</button>
+        <button type="button" class="ftt-toggle-option" id="mode-opt-routine" onclick="fttSetBrowseMode('routine')">Visual Stories</button>
+      </div>
     </div>
 
     <div class="ftt-search-container">
       <div class="ftt-search-filter-row">
-        <select id="ftt-category-filter" class="ftt-category-select" onchange="fttFilterSearch()"></select>
-        <input type="text" id="ftt-search-input" class="ftt-search-bar" placeholder="Search by title, step, or creator..." oninput="fttFilterSearch()" />
+        <select id="ftt-category-filter" class="ftt-category-select" aria-label="Filter by category" onchange="fttFilterSearch()"></select>
+        <input type="text" id="ftt-search-input" class="ftt-search-bar" placeholder="Search by title, step, or creator..." aria-label="Search guides" oninput="fttFilterSearch()" />
       </div>
-      <div class="ftt-swipe-instruction">Swipe sideways or use arrows to browse</div>
     </div>
 
     <div class="ftt-scroll-track" id="ftt-scroll-track"></div>
-    <div class="ftt-carousel-dots" id="ftt-carousel-dots"></div>
+
+    <!-- Scroll Markers & Nav Arrows -->
+    <div class="ftt-carousel-controls" id="ftt-carousel-controls">
+      <div class="ftt-dots-pill" id="ftt-carousel-dots" role="tablist" aria-label="Slide pagination"></div>
+      <div class="ftt-nav-arrows">
+        <button type="button" class="ftt-nav-btn" id="ftt-prev-slide" aria-label="Previous slide" onclick="fttStepCarousel(-1)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </button>
+        <button type="button" class="ftt-nav-btn" id="ftt-next-slide" aria-label="Next slide" onclick="fttStepCarousel(1)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
   </main>
 
-  <!-- PLAYER VIEW (STEP-BY-STEP GUIDE) -->
-  <main id="ftt-view-cooking" class="ftt-view" style="display:none;">
+  <!-- PLAYER VIEW -->
+  <main id="ftt-view-cooking" style="display:none;">
     <div class="ftt-cook-bar">
-      <button type="button" class="ftt-btn-outline" onclick="fttSwitchView('browse')">← Back</button>
+      <button type="button" class="ftt-btn-secondary" onclick="fttSwitchView('browse')">Back to Library</button>
       <div class="ftt-prog-container">
         <span class="ftt-prog-label" id="ftt-step-counter">Get Ready</span>
         <div class="ftt-prog-bar"><div class="ftt-prog-fill" id="ftt-cook-prog-fill" style="width:0%;"></div></div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="ftt-btn-outline" onclick="fttShareLink()">🔗 Copy Share Link</button>
-        <button type="button" class="ftt-btn-outline" onclick="fttDownloadJson()">⬇️ Save File (.json)</button>
-        <button type="button" class="ftt-btn-outline" onclick="window.print()">🖨️ Print A4</button>
+        <button type="button" class="ftt-btn-secondary" onclick="fttShareLink()">Copy Share Link</button>
+        <button type="button" class="ftt-btn" id="ftt-submit-idea-btn" onclick="fttSubmitIdea()">Submit as Idea</button>
+        <button type="button" class="ftt-btn-secondary" onclick="window.print()">Print A4</button>
       </div>
     </div>
     <div class="ftt-cook-body" id="ftt-cook-body"></div>
   </main>
 
-  <!-- CREATOR VIEW -->
-  <main id="ftt-view-create" class="ftt-view" style="display:none;">
+  <!-- CREATOR / EDITOR VIEW -->
+  <main id="ftt-view-create" style="display:none;">
     <div class="ftt-create-box">
-      <h2 style="font-family:'Montserrat',sans-serif; margin-top:0; color:var(--ftt-green-dark);">Create Recipe or Visual Routine</h2>
+      <h2 style="font-family:var(--ftt-font-heading); font-weight:700; margin-top:0; color:var(--ftt-dark-green);">Create or Edit Guide</h2>
       <div id="ftt-submit-msg" class="ftt-alert-banner" style="display:none;"></div>
 
       <form id="ftt-recipe-form" onsubmit="fttSaveItem(event)">
+        <input type="hidden" id="edit-item-id" value="" />
         <div class="ftt-grid-3">
           <div class="ftt-field">
             <label for="new-type">Guide Type</label>
             <select id="new-type" class="ftt-input" onchange="fttToggleCreatorType()">
               <option value="recipe">Accessible Recipe</option>
-              <option value="routine">Visual Routine / Schedule</option>
+              <option value="routine">Visual Story</option>
             </select>
           </div>
           <div class="ftt-field">
             <label for="new-title">Title</label>
-            <input type="text" id="new-title" class="ftt-input" placeholder="e.g. Morning Routine or Cheese Toastie" required />
+            <input type="text" id="new-title" class="ftt-input" placeholder="e.g. Morning Story or Cheese Toastie" required />
           </div>
           <div class="ftt-field">
             <label for="new-creator">Creator Name</label>
-            <input type="text" id="new-creator" class="ftt-input" placeholder="e.g. Dylan / Therapist" required />
+            <input type="text" id="new-creator" class="ftt-input" placeholder="e.g. Dylan" required />
           </div>
         </div>
 
@@ -359,7 +681,7 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
 
         <div class="ftt-field">
           <label for="new-desc">Short Description</label>
-          <input type="text" id="new-desc" class="ftt-input" placeholder="Briefly describe what this guide helps achieve..." />
+          <input type="text" id="new-desc" class="ftt-input" placeholder="Briefly describe this recipe or visual story..." />
         </div>
 
         <!-- Cover Visual Selector -->
@@ -367,8 +689,8 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
           <div class="ftt-between-row">
             <label style="margin:0;">Cover Visual:</label>
             <div style="display:flex; gap:6px;">
-              <button type="button" class="ftt-btn-ai" onclick="fttOpenAiModal('cover')">✨ AI Generate Visual</button>
-              <button type="button" class="ftt-btn-pill-small" onclick="fttOpenImageLibrary('cover')">Search Visual Library</button>
+              <button type="button" class="ftt-btn-small ftt-btn-small--accent" onclick="fttOpenAiModal('cover')">Generate AI Visual</button>
+              <button type="button" class="ftt-btn-small" onclick="fttOpenImageLibrary('cover')">Search Cached Visuals</button>
             </div>
           </div>
           <div class="ftt-visual-selector-strip" id="cover-visual-strip"></div>
@@ -381,7 +703,7 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
           <div class="ftt-field">
             <div class="ftt-between-row">
               <label style="margin:0;">Ingredients List</label>
-              <button type="button" class="ftt-btn-pill-small" onclick="fttAddVisualIngredient()">+ Add Ingredient</button>
+              <button type="button" class="ftt-btn-small" onclick="fttAddVisualIngredient()">Add Ingredient</button>
             </div>
             <div id="ftt-ingredients-builder-list" class="ftt-mini-list"></div>
           </div>
@@ -389,7 +711,7 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
           <div class="ftt-field">
             <div class="ftt-between-row">
               <label style="margin:0;">Utensils & Tools List</label>
-              <button type="button" class="ftt-btn-pill-small" onclick="fttAddVisualUtensil()">+ Add Utensil</button>
+              <button type="button" class="ftt-btn-small" onclick="fttAddVisualUtensil()">Add Utensil</button>
             </div>
             <div id="ftt-utensils-builder-list" class="ftt-mini-list"></div>
           </div>
@@ -397,26 +719,44 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
 
         <!-- Steps Builder -->
         <div class="ftt-field">
-          <label>Step-by-Step Visuals (Use arrows to reorder)</label>
+          <label>Step-by-Step Visuals</label>
           <div id="ftt-steps-builder-list" class="ftt-step-list"></div>
         </div>
 
         <div class="ftt-actions-row">
-          <button type="submit" class="ftt-cta-pill">Save to My Device & Open</button>
-          <button type="button" class="ftt-btn-outline" onclick="fttSwitchView('browse')">Cancel</button>
+          <button type="submit" class="ftt-btn">Save to My Device</button>
+          <button type="button" class="ftt-btn-secondary" onclick="fttSwitchView('browse')">Cancel</button>
         </div>
       </form>
     </div>
   </main>
 
-  <!-- STOCK VISUAL LIBRARY MODAL -->
+  <!-- ADMIN REVIEW VIEW (#admin) -->
+  <main id="ftt-view-admin" style="display:none;">
+    <div class="ftt-create-box">
+      <div class="ftt-between-row">
+        <h2 style="font-family:var(--ftt-font-heading); font-weight:700; margin:0; color:var(--ftt-dark-green);">Pending Idea Submissions</h2>
+        <button type="button" class="ftt-btn-secondary" onclick="fttSwitchView('browse')">Exit Admin</button>
+      </div>
+      <div id="ftt-admin-auth-box" style="margin-top:16px;">
+        <label for="ftt-admin-pass">Admin Passphrase</label>
+        <div style="display:flex; gap:10px; max-width:440px;">
+          <input type="password" id="ftt-admin-pass" class="ftt-input" placeholder="Enter ADMIN_KEY..." />
+          <button type="button" class="ftt-btn" onclick="fttLoadPendingIdeas()">Unlock</button>
+        </div>
+      </div>
+      <div id="ftt-admin-list" style="margin-top:20px;"></div>
+    </div>
+  </main>
+
+  <!-- CACHED VISUAL LIBRARY MODAL -->
   <div id="ftt-library-modal" class="ftt-modal-overlay" style="display:none;">
     <div class="ftt-modal-box">
       <div class="ftt-between-row">
-        <h3 style="margin:0; color:var(--ftt-green-dark);">Visual Library (Food & Routines)</h3>
-        <button type="button" class="ftt-modal-close" onclick="fttCloseImageLibrary()">&times;</button>
+        <h3 style="font-family:var(--ftt-font-heading); font-weight:700; margin:0; color:var(--ftt-dark-green);">Visual Library Search</h3>
+        <button type="button" class="ftt-modal-close" aria-label="Close modal" onclick="fttCloseImageLibrary()">&times;</button>
       </div>
-      <input type="text" id="ftt-library-search" class="ftt-input" placeholder="Search: teeth, wash, shoes, backpack, bread, egg, pan..." oninput="fttFilterImageLibrary()" style="margin:12px 0;" />
+      <input type="text" id="ftt-library-search" class="ftt-input" placeholder="Search cached AI visuals (e.g. bread, teeth, pan)..." oninput="fttDebounceCacheSearch()" style="margin:12px 0;" />
       <div class="ftt-library-grid" id="ftt-library-grid"></div>
     </div>
   </div>
@@ -425,15 +765,15 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
   <div id="ftt-ai-modal" class="ftt-modal-overlay" style="display:none;">
     <div class="ftt-modal-box" style="max-width:480px;">
       <div class="ftt-between-row">
-        <h3 style="margin:0; color:var(--ftt-green-dark);">✨ Generate Custom Visual</h3>
-        <button type="button" class="ftt-modal-close" onclick="fttCloseAiModal()">&times;</button>
+        <h3 style="font-family:var(--ftt-font-heading); font-weight:700; margin:0; color:var(--ftt-dark-green);">Generate Custom Visual</h3>
+        <button type="button" class="ftt-modal-close" aria-label="Close modal" onclick="fttCloseAiModal()">&times;</button>
       </div>
-      <p style="font-size:14px; color:#4b5563; margin:8px 0 12px;">Describe the object or action clearly (e.g. <em>"person brushing teeth at bathroom sink"</em> or <em>"air fryer basket with nuggets"</em>):</p>
-      <input type="text" id="ftt-ai-prompt" class="ftt-input" placeholder="Type what you want to illustrate..." />
-      <div id="ftt-ai-status" style="font-size:13px; font-weight:700; color:var(--ftt-accent-mid); margin-top:10px; display:none;"></div>
+      <p style="font-size:14px; color:var(--ftt-charcoal); margin:8px 0 12px;">Describe the object or action clearly. Generated visuals are added to the public cache so others can reuse them.</p>
+      <input type="text" id="ftt-ai-prompt" class="ftt-input" placeholder="e.g. person brushing teeth at sink" />
+      <div id="ftt-ai-status" style="font-size:13px; font-weight:700; color:var(--ftt-teal); margin-top:10px; display:none;"></div>
       <div style="display:flex; gap:10px; margin-top:16px;">
-        <button type="button" id="ftt-ai-run-btn" class="ftt-cta-pill" style="flex:1;" onclick="fttRunAiGeneration()">Generate Visual</button>
-        <button type="button" class="ftt-btn-outline" onclick="fttCloseAiModal()">Cancel</button>
+        <button type="button" id="ftt-ai-run-btn" class="ftt-btn" style="flex:1;" onclick="fttRunAiGeneration()">Generate Visual</button>
+        <button type="button" class="ftt-btn-secondary" onclick="fttCloseAiModal()">Cancel</button>
       </div>
     </div>
   </div>
@@ -441,20 +781,20 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
   <!-- CELEBRATION MODAL -->
   <div id="ftt-celebration-modal" class="ftt-modal-overlay" style="display:none;">
     <div class="ftt-celebration-box">
-      <div id="ftt-confetti-wrap"></div>
-      <div style="position:relative; z-index:2;">
-        <div class="ftt-badge-celebrate">ALL DONE!</div>
-        <h2 style="font-family:'Montserrat',sans-serif; color:var(--ftt-green-dark); font-size:28px; margin:14px 0 8px 0;">Outstanding Work!</h2>
-        <p style="font-size:17px; color:#434c4a; margin-bottom:20px;">You completed every single step!</p>
-        <button type="button" class="ftt-cta-pill" onclick="fttDismissCelebration()">Finish</button>
+      <h2 style="font-family:var(--ftt-font-heading); font-weight:700; color:var(--ftt-dark-green); font-size:26px; margin:0 0 8px 0;">Well Done!</h2>
+      <p style="font-size:16px; color:var(--ftt-charcoal); margin:0 0 22px 0;">You completed every step in this guide.</p>
+      <div class="ftt-finish-btn-wrap">
+        <div class="ftt-confetti-origin" id="ftt-confetti-origin"></div>
+        <button type="button" class="ftt-btn" onclick="fttDismissCelebration()">Finish</button>
       </div>
     </div>
   </div>
 </div>
 
 <script>
+/* ==== Main Application Logic === */
 (function () {
-  const { STOCK_LIBRARY = [], DEFAULT_ITEMS = [] } = window.FTT_DATA || {};
+  const { DEFAULT_ITEMS = [] } = window.FTT_DATA || {};
 
   const ICONS = {
     cutlery: '<svg viewBox="0 0 24 24"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm8-7c-1.65 0-3 1.35-3 3v6h2v10h2V2h-1z"/></svg>',
@@ -464,37 +804,56 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
     spoon: '<svg viewBox="0 0 24 24"><path d="M14.88 1.53c-3.12 0-5.65 2.82-5.65 6.3 0 2.53 1.34 4.72 3.28 5.7L2.4 23.63l1.41 1.41 10.1-10.1c.98 1.94 3.17 3.28 5.7 3.28 3.48 0 6.3-2.53 6.3-5.65 0-3.12-2.82-5.65-6.3-5.65-.63 0-1.24.09-1.82.26l-2.91-2.91c.17-.58.26-1.19.26-1.82 0-.9-.2-1.74-.56-2.52z"/></svg>',
     heat: '<svg viewBox="0 0 24 24"><path d="M15 13V5c0-1.66-1.34-3-3-3S9 3.34 9 5v8a5 5 0 1 0 6 0zm-3-9c.55 0 1 .45 1 1v3H11V5c0-.55.45-1 1-1z"/></svg>',
     bowl: '<svg viewBox="0 0 24 24"><path d="M22 12c0 5.52-4.48 10-10 10S2 17.52 2 12h20zm-18-2c0-3.31 2.69-6 6-6 1.66 0 3.16.67 4.24 1.76L13 7h7V0l-2.64 2.64A9.97 9.97 0 0 0 10 0C4.48 0 0 4.48 0 10h4z"/></svg>',
-    upload: '<svg style="width:20px;height:20px;fill:var(--ftt-accent-mid);margin-bottom:2px;" viewBox="0 0 24 24"><path d="M4 4h3l2-2h6l2 2h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm8 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></svg>'
+    upload: '<svg style="width:18px;height:18px;fill:var(--ftt-teal);margin-bottom:2px;" viewBox="0 0 24 24"><path d="M4 4h3l2-2h6l2 2h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm8 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></svg>'
   };
 
   let allItems = [];
   let filteredItems = [];
-  let browseMode = 'recipe'; // 'recipe' or 'routine'
+  let browseMode = 'recipe';
+  let currentSlideIdx = 0;
   let activeItem = null;
   let activeStep = 0;
   let completedSteps = new Set();
   let activeTimers = {};
   let activeLibraryContext = null;
   let activeAiContext = null;
+  let searchDebounceTimer = null;
 
-  function init() {
+  async function init() {
+    let localCustom = [];
     try {
-      const custom = JSON.parse(localStorage.getItem('FTT_CUSTOM_GUIDES_V2') || '[]');
-      allItems = [...custom, ...DEFAULT_ITEMS];
-    } catch (e) {
-      allItems = [...DEFAULT_ITEMS];
-    }
+      localCustom = JSON.parse(localStorage.getItem('FTT_CUSTOM_GUIDES_V3') || '[]');
+    } catch (e) {}
+
+    let communityApproved = [];
+    try {
+      const res = await fetch('/api/approved-guides');
+      if (res.ok) communityApproved = await res.json();
+    } catch (e) {}
+
+    // Merge local overrides, community approved, and defaults (deduped by id)
+    const map = new Map();
+    [...localCustom, ...communityApproved, ...DEFAULT_ITEMS].forEach(item => {
+      if (!map.has(item.id)) map.set(item.id, item);
+    });
+    allItems = Array.from(map.values());
 
     fttSetBrowseMode('recipe');
     renderCoverVisualStrip();
-    seedDefaultBuilderItems();
-    checkSharedUrlHash();
+
+    if (window.location.hash === '#admin') {
+      fttSwitchView('admin');
+    } else {
+      checkSharedUrlHash();
+    }
   }
 
   window.fttSetBrowseMode = function (mode) {
     browseMode = mode;
-    document.getElementById('mode-pill-recipe').classList.toggle('active', mode === 'recipe');
-    document.getElementById('mode-pill-routine').classList.toggle('active', mode === 'routine');
+    const toggle = document.getElementById('ftt-mode-toggle');
+    toggle.setAttribute('data-mode', mode);
+    document.getElementById('mode-opt-recipe').classList.toggle('active', mode === 'recipe');
+    document.getElementById('mode-opt-routine').classList.toggle('active', mode === 'routine');
 
     const catSelect = document.getElementById('ftt-category-filter');
     if (mode === 'recipe') {
@@ -506,7 +865,7 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
         <option value="Snacks">Snacks</option>`;
     } else {
       catSelect.innerHTML = `
-        <option value="All">All Routine Categories</option>
+        <option value="All">All Visual Story Categories</option>
         <option value="Morning Routine">Morning Routine</option>
         <option value="Evening Routine">Evening Routine</option>
         <option value="Self-Care">Self-Care</option>
@@ -530,63 +889,110 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
       const matchC = (cat === 'All') || (r.category && r.category.toLowerCase() === cat.toLowerCase());
       return matchQ && matchC;
     });
+    currentSlideIdx = 0;
     renderScrollTrack();
   };
 
   function renderScrollTrack() {
     const track = document.getElementById('ftt-scroll-track');
     const dots = document.getElementById('ftt-carousel-dots');
+    const controls = document.getElementById('ftt-carousel-controls');
     if (!track) return;
 
     if (!filteredItems.length) {
-      track.innerHTML = '<div style="padding:40px; text-align:center; width:100%; color:#5c6a67; font-weight:700;">No guides match your search. Click "+ Create Guide" to build one!</div>';
-      dots.innerHTML = '';
+      track.innerHTML = '<div style="padding:40px; text-align:center; width:100%; color:var(--ftt-white); font-weight:700;">No guides match your search. Select New Recipe to create one.</div>';
+      controls.style.display = 'none';
       return;
     }
 
+    controls.style.display = 'flex';
     track.innerHTML = filteredItems.map((r, i) => {
       const visualHtml = r.image
         ? `<img src="${r.image}" alt="${r.title}" loading="${i === 0 ? 'eager' : 'lazy'}" />`
         : (ICONS[r.icon] || ICONS.cutlery);
-      const btnLabel = (r.type === 'routine') ? 'Start Routine' : 'Start Cooking';
+      const btnLabel = r.type === 'routine' ? 'Start Visual Story' : 'Start Cooking';
 
       return `
         <div class="ftt-recipe-slide" id="slide-${i}">
-          <div class="ftt-card">
+          <article class="ftt-card">
             <div class="ftt-card-visual">${visualHtml}</div>
             <div class="ftt-card-content">
               <h2 class="ftt-card-title">${r.title}</h2>
-              <div class="ftt-card-details">${r.category ? '<strong>' + r.category + '</strong> &bull; ' : ''}${r.difficulty} &bull; ${r.time} &bull; By ${r.creator || 'Fast Track Therapy'}</div>
+              <div class="ftt-card-details">${r.category ? r.category + ' &bull; ' : ''}${r.difficulty} &bull; ${r.time} &bull; By ${r.creator || 'Fast Track Therapy'}</div>
               <p class="ftt-card-desc">${r.desc || ''}</p>
-              <div class="ftt-card-btn-row">
-                <button type="button" class="ftt-btn-start" onclick="fttStartGuide('${r.id}')">${btnLabel}</button>
+              <div class="ftt-card-actions">
+                <button type="button" class="ftt-btn" onclick="fttStartGuide('${r.id}')">${btnLabel}</button>
+                <button type="button" class="ftt-btn-secondary" onclick="fttEditGuide('${r.id}')">Edit</button>
               </div>
             </div>
-          </div>
+          </article>
         </div>`;
     }).join('');
 
-    dots.innerHTML = filteredItems.map((_, i) => `<div class="ftt-dot ${i === 0 ? 'active' : ''}" onclick="fttScrollToSlide(${i})"></div>`).join('');
+    dots.innerHTML = filteredItems.map((_, i) => `
+      <button type="button" class="ftt-dot-btn ${i === 0 ? 'active' : ''}" role="tab" aria-selected="${i === 0}" aria-label="Slide ${i + 1}" onclick="fttScrollToSlide(${i})">
+        <span class="ftt-dot-indicator"></span>
+      </button>`).join('');
+
+    updateCarouselNavState();
+
+    track.onscroll = () => {
+      const slideWidth = track.firstElementChild?.offsetWidth || 300;
+      const idx = Math.min(filteredItems.length - 1, Math.max(0, Math.round(track.scrollLeft / (slideWidth + 24))));
+      if (idx !== currentSlideIdx) {
+        currentSlideIdx = idx;
+        updateCarouselNavState();
+      }
+    };
   }
 
-  window.fttScrollToSlide = (idx) => document.getElementById(`slide-${idx}`)?.scrollIntoView({ behavior: 'smooth', inline: 'center' });
+  function updateCarouselNavState() {
+    document.querySelectorAll('#ftt-carousel-dots .ftt-dot-btn').forEach((btn, i) => {
+      const active = i === currentSlideIdx;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    const prevBtn = document.getElementById('ftt-prev-slide');
+    const nextBtn = document.getElementById('ftt-next-slide');
+    if (prevBtn) prevBtn.disabled = currentSlideIdx <= 0;
+    if (nextBtn) nextBtn.disabled = currentSlideIdx >= filteredItems.length - 1;
+  }
+
+  window.fttScrollToSlide = (idx) => {
+    currentSlideIdx = idx;
+    document.getElementById(`slide-${idx}`)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    updateCarouselNavState();
+  };
+
+  window.fttStepCarousel = (delta) => {
+    const nextIdx = Math.min(filteredItems.length - 1, Math.max(0, currentSlideIdx + delta));
+    fttScrollToSlide(nextIdx);
+  };
 
   window.fttSwitchView = function (view) {
     clearAllTimers();
     document.getElementById('ftt-view-browse').style.display = view === 'browse' ? 'block' : 'none';
     document.getElementById('ftt-view-cooking').style.display = view === 'cooking' ? 'block' : 'none';
     document.getElementById('ftt-view-create').style.display = view === 'create' ? 'block' : 'none';
-    document.getElementById('nav-btn-browse').classList.toggle('active', view === 'browse');
-    document.getElementById('nav-btn-create').classList.toggle('active', view === 'create');
+    document.getElementById('ftt-view-admin').style.display = view === 'admin' ? 'block' : 'none';
+
+    document.getElementById('nav-btn-browse').classList.toggle('ftt-btn--active', view === 'browse');
+    document.getElementById('nav-btn-create').classList.toggle('ftt-btn--active', view === 'create');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  /* == Step Player == */
   window.fttStartGuide = function (id) {
     activeItem = allItems.find(r => r.id === id);
     if (!activeItem) return;
     activeStep = 0;
     completedSteps.clear();
     clearAllTimers();
+    const subBtn = document.getElementById('ftt-submit-idea-btn');
+    if (subBtn) {
+      subBtn.disabled = false;
+      subBtn.innerText = 'Submit as Idea';
+    }
     fttSwitchView('cooking');
     renderPlayerView();
   };
@@ -598,12 +1004,11 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
     const isRoutine = activeItem.type === 'routine';
     let html = '';
 
-    // Step 0 only appears for Recipes (Ingredients & Utensils)
     if (!isRoutine) {
       const renderPrepCards = (items, fallbackIcon) => (items || []).map(item => {
         const name = typeof item === 'object' ? item.name : item;
         const img = typeof item === 'object' && item.image ? `<img src="${item.image}" alt="${name}" loading="lazy" />` : (ICONS[item.icon] || fallbackIcon);
-        return `<div class="ftt-prep-item-card"><input type="checkbox" /><div class="ftt-prep-thumb">${img}</div><span style="font-weight:700;">${name}</span></div>`;
+        return `<div class="ftt-prep-item-card"><input type="checkbox" aria-label="Ready: ${name}" /><div class="ftt-prep-thumb">${img}</div><span style="font-weight:700;">${name}</span></div>`;
       }).join('');
 
       html += `
@@ -622,14 +1027,14 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
       const i = isRoutine ? idx : idx + 1;
       const isFirstRoutineStep = isRoutine && idx === 0;
       const visual = s.image ? `<img src="${s.image}" alt="Step ${idx + 1}" loading="lazy" />` : (ICONS[s.icon] || ICONS.cutlery);
-      const warn = s.warning ? `<div class="ftt-step-warning"><span>⚠️</span><span><strong>Reminder:</strong> ${s.warning}</span></div>` : '';
+      const warn = s.warning ? `<div class="ftt-step-warning">Reminder: ${s.warning}</div>` : '';
       const timer = s.timerSeconds > 0 ? `
         <div class="ftt-timer-card">
           <div class="ftt-between-row"><span class="ftt-timer-digits" id="timer-digits-${i}">${formatTimer(s.timerSeconds)}</span></div>
           <div class="ftt-timer-track"><div class="ftt-timer-bar" id="timer-bar-${i}"></div></div>
           <div style="display:flex; gap:8px;">
-            <button type="button" class="ftt-btn-pill-small" style="background:var(--ftt-accent-mid); color:#fff;" id="btn-timer-${i}" onclick="fttToggleTimer(${i}, ${s.timerSeconds})">Start Timer</button>
-            <button type="button" class="ftt-btn-pill-small" onclick="fttResetTimer(${i}, ${s.timerSeconds})">Reset</button>
+            <button type="button" class="ftt-btn-small ftt-btn-small--accent" id="btn-timer-${i}" onclick="fttToggleTimer(${i}, ${s.timerSeconds})">Start Timer</button>
+            <button type="button" class="ftt-btn-small" onclick="fttResetTimer(${i}, ${s.timerSeconds})">Reset</button>
           </div>
         </div>` : '';
 
@@ -686,45 +1091,40 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
     document.getElementById('ftt-cook-prog-fill').style.width = pct + '%';
   }
 
-  // --- ZERO-DATABASE SHARING (URL HASH + JSON FILE) ---
+  /* === Sharing & Idea Submission === */
   window.fttShareLink = function () {
     if (!activeItem) return;
     const compressed = LZString.compressToEncodedURIComponent(JSON.stringify(activeItem));
     const shareUrl = `${window.location.origin}${window.location.pathname}#g=${compressed}`;
-    if (shareUrl.length > 12000) {
-      alert("This guide contains multiple custom images that make the web link too long. Use 'Save File (.json)' to share it instead!");
+    if (shareUrl.length > 14000) {
+      alert("This guide contains several custom images that make the web link too long. Use Submit as Idea instead.");
       return;
     }
     navigator.clipboard.writeText(shareUrl).then(() => {
-      alert("Shareable link copied to clipboard! Anyone with this link can open your exact guide.");
+      alert("Shareable link copied to clipboard.");
     });
   };
 
-  window.fttDownloadJson = function () {
+  window.fttSubmitIdea = async function () {
     if (!activeItem) return;
-    const blob = new Blob([JSON.stringify(activeItem, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `${activeItem.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
-    a.click();
-  };
+    const btn = document.getElementById('ftt-submit-idea-btn');
+    btn.disabled = true;
+    btn.innerText = 'Submitting...';
 
-  window.fttImportFile = function (event) {
-    const file = event.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const imported = JSON.parse(e.target.result);
-        if (!imported.title || !Array.isArray(imported.steps)) throw new Error("Invalid file");
-        imported.id = 'imported-' + Date.now();
-        saveCustomItem(imported);
-        fttStartGuide(imported.id);
-      } catch (err) {
-        alert("Invalid guide file. Please select a valid Fast Track Therapy .json file.");
-      }
-    };
-    reader.readAsText(file);
+    try {
+      const res = await fetch('/api/submit-idea', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(activeItem)
+      });
+      if (!res.ok) throw new Error('Submission failed');
+      btn.innerText = 'Idea Submitted for Review';
+      alert("Thank you. Your idea has been sent for review before publishing to the library.");
+    } catch (err) {
+      btn.disabled = false;
+      btn.innerText = 'Submit as Idea';
+      alert("Could not submit idea right now. Please try again.");
+    }
   };
 
   function checkSharedUrlHash() {
@@ -742,14 +1142,104 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
   }
 
   function saveCustomItem(itemObj) {
-    const existing = JSON.parse(localStorage.getItem('FTT_CUSTOM_GUIDES_V2') || '[]');
-    existing.unshift(itemObj);
-    localStorage.setItem('FTT_CUSTOM_GUIDES_V2', JSON.stringify(existing));
-    allItems.unshift(itemObj);
+    const existing = JSON.parse(localStorage.getItem('FTT_CUSTOM_GUIDES_V3') || '[]');
+    const filtered = existing.filter(x => x.id !== itemObj.id);
+    filtered.unshift(itemObj);
+    localStorage.setItem('FTT_CUSTOM_GUIDES_V3', JSON.stringify(filtered));
+
+    const idx = allItems.findIndex(x => x.id === itemObj.id);
+    if (idx >= 0) allItems[idx] = itemObj;
+    else allItems.unshift(itemObj);
     fttSetBrowseMode(itemObj.type || 'recipe');
   }
 
-  // --- CLOUDFLARE WORKERS AI IMAGE GENERATOR ---
+  /* == Admin Moderation == */
+  window.fttLoadPendingIdeas = async function () {
+    const adminKey = document.getElementById('ftt-admin-pass').value.trim();
+    const listEl = document.getElementById('ftt-admin-list');
+    listEl.innerHTML = '<p>Loading submissions...</p>';
+
+    try {
+      const res = await fetch('/api/admin/pending', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminKey })
+      });
+      if (!res.ok) {
+        listEl.innerHTML = '<p style="color:var(--ftt-danger); font-weight:700;">Incorrect admin passphrase.</p>';
+        return;
+      }
+      const pending = await res.json();
+      if (!pending.length) {
+        listEl.innerHTML = '<p>No pending idea submissions right now.</p>';
+        return;
+      }
+      listEl.innerHTML = pending.map(item => `
+        <div style="background:var(--ftt-calm-blue); border-radius:6px; padding:16px; margin-bottom:14px;">
+          <div class="ftt-between-row">
+            <strong style="font-size:18px; color:var(--ftt-dark-green);">${item.title} (${item.type === 'routine' ? 'Visual Story' : 'Recipe'})</strong>
+            <span style="font-size:13px; color:var(--ftt-teal);">By ${item.creator} &bull; ${item.steps.length} steps</span>
+          </div>
+          <p style="margin:6px 0 12px;">${item.desc || ''}</p>
+          <div style="display:flex; gap:10px;">
+            <button type="button" class="ftt-btn" onclick="fttModerateIdea('${item.id}', 'approve')">Approve & Publish</button>
+            <button type="button" class="ftt-btn-secondary" onclick="fttModerateIdea('${item.id}', 'reject')">Reject</button>
+          </div>
+        </div>
+      `).join('');
+    } catch (e) {
+      listEl.innerHTML = '<p>Error loading submissions.</p>';
+    }
+  };
+
+  window.fttModerateIdea = async function (id, action) {
+    const adminKey = document.getElementById('ftt-admin-pass').value.trim();
+    await fetch('/api/admin/moderate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ adminKey, id, action })
+    });
+    fttLoadPendingIdeas();
+  };
+
+  /* ==== Cached Visual Search & AI Generation ==== */
+  window.fttOpenImageLibrary = function (type, id) {
+    activeLibraryContext = { type, id };
+    document.getElementById('ftt-library-modal').style.display = 'flex';
+    document.getElementById('ftt-library-search').value = '';
+    fetchCachedImages('');
+  };
+  window.fttCloseImageLibrary = () => document.getElementById('ftt-library-modal').style.display = 'none';
+
+  window.fttDebounceCacheSearch = function () {
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => {
+      const q = document.getElementById('ftt-library-search').value.trim();
+      fetchCachedImages(q);
+    }, 250);
+  };
+
+  async function fetchCachedImages(q) {
+    const grid = document.getElementById('ftt-library-grid');
+    grid.innerHTML = '<div style="padding:16px; color:var(--ftt-charcoal);">Searching shared visual cache...</div>';
+    try {
+      const res = await fetch(`/api/cached-images?q=${encodeURIComponent(q)}`);
+      const items = await res.json();
+      grid.innerHTML = items.length ? items.map(i => `
+        <div class="ftt-library-tile" onclick="fttSelectLibraryPhoto('${i.url}')">
+          <img src="${i.url}" alt="${i.name}" loading="lazy" />
+          <span style="font-size:11px; font-weight:700; color:var(--ftt-dark-green); display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:4px;">${i.name}</span>
+        </div>`).join('') : '<div style="padding:20px; text-align:center; width:100%;">No cached visuals found yet. Use Generate AI Visual to create and cache one.</div>';
+    } catch (e) {
+      grid.innerHTML = '<div style="padding:16px;">Could not load cached visuals.</div>';
+    }
+  }
+
+  window.fttSelectLibraryPhoto = function (url) {
+    applyVisualToContext(activeLibraryContext, url);
+    fttCloseImageLibrary();
+  };
+
   window.fttOpenAiModal = function (type, id) {
     activeAiContext = { type, id };
     document.getElementById('ftt-ai-prompt').value = '';
@@ -761,25 +1251,26 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
 
   window.fttRunAiGeneration = async function () {
     const prompt = document.getElementById('ftt-ai-prompt').value.trim();
-    if (!prompt) return alert("Please type a description first.");
+    if (!prompt) return alert("Please enter a description first.");
     const status = document.getElementById('ftt-ai-status');
     const btn = document.getElementById('ftt-ai-run-btn');
+    const context = (activeAiContext?.type === 'step' || activeAiContext?.type === 'cover') ? 'step' : 'item';
 
     btn.disabled = true;
-    status.innerText = "Generating visual with AI (takes ~3-5 seconds)...";
+    status.innerText = "Checking cache and generating visual...";
     status.style.display = 'block';
 
     try {
       const res = await fetch('/api/generate-image', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt })
+        body: JSON.stringify({ prompt, context })
       });
       const data = await res.json();
       if (!res.ok || !data.image) throw new Error(data.error || "Failed to generate image");
 
-      // Compress AI image to keep URL sharing & localStorage lightweight
-      compressDataUrl(data.image, 360, 0.72, (compressed) => {
+      const maxDim = context === 'step' ? 540 : 320;
+      compressDataUrl(data.image, maxDim, 0.72, (compressed) => {
         applyVisualToContext(activeAiContext, compressed);
         fttCloseAiModal();
       });
@@ -826,21 +1317,30 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
     }
   }
 
-  // --- CELEBRATION & TIMERS ---
+  /* == Celebration Burst Behind Finish Button == */
   function triggerCelebration() {
     playChime();
     const modal = document.getElementById('ftt-celebration-modal');
-    const wrap = document.getElementById('ftt-confetti-wrap');
-    if (!modal || !wrap) return;
-    wrap.innerHTML = '';
-    const colors = ['#A3D55D', '#027F63', '#173934', '#f59e0b', '#3b82f6'];
-    for (let i = 0; i < 35; i++) {
+    const origin = document.getElementById('ftt-confetti-origin');
+    if (!modal || !origin) return;
+
+    origin.innerHTML = '';
+    const colors = ['#a3d55d', '#027f63', '#173934', '#f59e0b', '#3b82f6'];
+    for (let i = 0; i < 36; i++) {
       const p = document.createElement('div');
       p.className = 'ftt-confetti-piece';
-      p.style.left = (Math.random() * 94) + '%';
+      const angle = (Math.PI * 2 * i) / 36 + (Math.random() - 0.5) * 0.4;
+      const dist = 85 + Math.random() * 130;
+      const tx = Math.round(Math.cos(angle) * dist) + 'px';
+      const ty = Math.round(Math.sin(angle) * dist - 20) + 'px';
+      const rot = Math.round((Math.random() - 0.5) * 720) + 'deg';
+
+      p.style.setProperty('--tx', tx);
+      p.style.setProperty('--ty', ty);
+      p.style.setProperty('--rot', rot);
       p.style.backgroundColor = colors[i % colors.length];
-      p.style.animationDelay = (Math.random() * 1.5) + 's';
-      wrap.appendChild(p);
+      p.style.animationDelay = (Math.random() * 0.12) + 's';
+      origin.appendChild(p);
     }
     modal.style.display = 'flex';
   }
@@ -861,6 +1361,7 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
     } catch (e) {}
   }
 
+  /* === Timers === */
   const formatTimer = (sec) => `${Math.floor(sec / 60)}:${(sec % 60 < 10 ? '0' : '')}${sec % 60}`;
   window.fttToggleTimer = function (idx, total) {
     if (!activeTimers[idx]) activeTimers[idx] = { remaining: total, total, interval: null };
@@ -894,39 +1395,10 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
   };
   function clearAllTimers() { Object.values(activeTimers).forEach(t => t?.interval && clearInterval(t.interval)); activeTimers = {}; }
 
-  // --- VISUAL LIBRARY MODAL ---
-  window.fttOpenImageLibrary = function (type, id) {
-    activeLibraryContext = { type, id };
-    document.getElementById('ftt-library-modal').style.display = 'flex';
-    document.getElementById('ftt-library-search').value = '';
-    renderLibraryGrid(STOCK_LIBRARY);
-  };
-  window.fttCloseImageLibrary = () => document.getElementById('ftt-library-modal').style.display = 'none';
-
-  function renderLibraryGrid(items) {
-    const grid = document.getElementById('ftt-library-grid');
-    if (!grid) return;
-    grid.innerHTML = items.length ? items.map(i => `
-      <div class="ftt-library-tile" onclick="fttSelectLibraryPhoto('${i.url}')">
-        <img src="${i.url}" alt="${i.name}" loading="lazy" />
-        <span style="font-size:11px; font-weight:700; color:var(--ftt-green-dark); display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:4px;">${i.name}</span>
-      </div>`).join('') : '<div style="padding:20px; text-align:center; color:#777; width:100%;">No matching visuals found.</div>';
-  }
-
-  window.fttFilterImageLibrary = function () {
-    const q = document.getElementById('ftt-library-search').value.toLowerCase().trim();
-    renderLibraryGrid(STOCK_LIBRARY.filter(i => i.name.toLowerCase().includes(q) || i.tag.toLowerCase().includes(q)));
-  };
-
-  window.fttSelectLibraryPhoto = function (url) {
-    applyVisualToContext(activeLibraryContext, url);
-    fttCloseImageLibrary();
-  };
-
-  // --- CREATOR FORM BUILDERS ---
+  /* ==== Creator & Editor Builders === */
   window.fttToggleCreatorType = function () {
     const type = document.getElementById('new-type').value;
-    document.getElementById('ftt-recipe-only-sections').style.display = (type === 'recipe') ? 'block' : 'none';
+    document.getElementById('ftt-recipe-only-sections').style.display = type === 'recipe' ? 'block' : 'none';
   };
 
   let miniCounter = 0, stepCounter = 0;
@@ -941,10 +1413,10 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
     row.innerHTML = `
       <div class="ftt-prep-thumb" id="${type}-preview-${id}">${img ? `<img src="${img}" style="width:100%;height:100%;object-fit:cover;" />` : icon}</div>
       <input type="text" class="ftt-input ${type}-name-val" placeholder="${type === 'ingredient' ? 'Ingredient' : 'Utensil'} name..." value="${name}" style="flex:1; min-width:140px; padding:8px 12px;" />
-      <button type="button" class="ftt-btn-ai" onclick="fttOpenAiModal('${type}', '${id}')">✨ AI</button>
-      <button type="button" class="ftt-btn-pill-small" onclick="fttOpenImageLibrary('${type}', '${id}')">Library</button>
+      <button type="button" class="ftt-btn-small ftt-btn-small--accent" onclick="fttOpenAiModal('${type}', '${id}')">Generate AI</button>
+      <button type="button" class="ftt-btn-small" onclick="fttOpenImageLibrary('${type}', '${id}')">Cached Visuals</button>
       <input type="hidden" class="${type}-img-val" id="${type}-img-${id}" value="${img}" />
-      <button type="button" style="background:none; border:none; color:#b00; font-size:18px;" onclick="this.closest('.ftt-mini-row').remove()">&times;</button>`;
+      <button type="button" style="background:none; border:none; color:var(--ftt-danger); font-size:18px;" aria-label="Remove item" onclick="this.closest('.ftt-mini-row').remove()">&times;</button>`;
     document.getElementById(`ftt-${type}s-builder-list`).appendChild(row);
   }
 
@@ -955,7 +1427,7 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
         <input type="file" accept="image/*" onchange="fttHandleUpload(event, 'tile-upload-cover', 'new-cover-data', 'new-cover-icon')" />
       </label>
       ${Object.keys(ICONS).filter(k => k !== 'upload').map(k => `
-        <div class="ftt-visual-tile ${k === 'cutlery' ? 'active' : ''}" onclick="fttSelectIcon('cover-visual-strip', '${k}', 'new-cover-icon', 'new-cover-data', this)">${ICONS[k]}</div>
+        <div class="ftt-visual-tile ${k === 'cutlery' ? 'active' : ''}" data-icon="${k}" onclick="fttSelectIcon('cover-visual-strip', '${k}', 'new-cover-icon', 'new-cover-data', this)">${ICONS[k]}</div>
       `).join('')}`;
   }
 
@@ -971,7 +1443,7 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
     if (!file) return;
     const r = new FileReader();
     r.onload = (evt) => {
-      compressDataUrl(evt.target.result, 360, 0.65, (compressed) => {
+      compressDataUrl(evt.target.result, 420, 0.7, (compressed) => {
         document.getElementById(imgId).value = compressed;
         document.getElementById(iconId).value = '';
         const tile = document.getElementById(tileId);
@@ -984,7 +1456,7 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
     r.readAsDataURL(file);
   };
 
-  window.fttInsertStepAfter = function (ref, val = "", timer = 0, warning = "", img = "") {
+  window.fttInsertStepAfter = function (ref, val = "", timer = 0, warning = "", img = "", icon = "cutlery") {
     stepCounter++;
     const id = stepCounter;
     const wrap = document.createElement('div');
@@ -992,34 +1464,35 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
     wrap.innerHTML = `
       <div class="ftt-step-builder-row">
         <div class="ftt-between-row">
-          <span style="font-family:'Montserrat',sans-serif; font-weight:800; color:var(--ftt-green-dark);" class="ftt-step-badge">Step</span>
-          <div style="display:flex; gap:4px;">
-            <button type="button" class="ftt-btn-pill-small" onclick="fttMoveStep(this, -1)">▲</button>
-            <button type="button" class="ftt-btn-pill-small" onclick="fttMoveStep(this, 1)">▼</button>
-            <button type="button" style="background:none; border:none; color:#b00; font-weight:700;" onclick="this.closest('.ftt-step-builder-wrapper').remove(); renumberBadges();">Remove</button>
+          <span style="font-family:var(--ftt-font-heading); font-weight:700; color:var(--ftt-dark-green);" class="ftt-step-badge">Step</span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="ftt-btn-small" onclick="fttMoveStep(this, -1)">Move Up</button>
+            <button type="button" class="ftt-btn-small" onclick="fttMoveStep(this, 1)">Move Down</button>
+            <button type="button" style="background:none; border:none; color:var(--ftt-danger); font-weight:700;" onclick="this.closest('.ftt-step-builder-wrapper').remove(); renumberBadges();">Remove</button>
           </div>
         </div>
         <input type="text" class="ftt-input step-input-text" placeholder="Describe this step clearly..." value="${val}" required style="margin:8px 0;" />
-        <input type="text" class="ftt-input step-input-warning" placeholder="⚠️ Caution / Reminder (Optional)..." value="${warning}" style="border-color:#fca5a5; margin-bottom:8px;" />
+        <input type="text" class="ftt-input step-input-warning" placeholder="Caution or Reminder (Optional)..." value="${warning}" style="margin-bottom:8px;" />
         <div class="ftt-between-row">
           <input type="number" min="0" step="5" class="ftt-input step-input-timer" placeholder="Timer seconds (Optional)" value="${timer || ''}" style="max-width:190px;" />
           <div style="display:flex; gap:6px;">
-            <button type="button" class="ftt-btn-ai" onclick="fttOpenAiModal('step', '${id}')">✨ AI Visual</button>
-            <button type="button" class="ftt-btn-pill-small" onclick="fttOpenImageLibrary('step', '${id}')">Visual Library</button>
+            <button type="button" class="ftt-btn-small ftt-btn-small--accent" onclick="fttOpenAiModal('step', '${id}')">Generate AI Visual</button>
+            <button type="button" class="ftt-btn-small" onclick="fttOpenImageLibrary('step', '${id}')">Search Cached Visuals</button>
           </div>
         </div>
         <div class="ftt-visual-selector-strip" id="strip-step-${id}" style="margin-top:8px;">
-          <label class="ftt-visual-tile ftt-upload-tile" id="tile-upload-step-${id}">${ICONS.upload}<span>Upload</span>
+          <label class="ftt-visual-tile ftt-upload-tile ${img ? 'active' : ''}" id="tile-upload-step-${id}">${ICONS.upload}<span>Upload</span>
             <input type="file" accept="image/*" onchange="fttHandleUpload(event, 'tile-upload-step-${id}', 'step-img-${id}', 'step-icon-${id}')" />
+            ${img ? `<img class="ftt-tile-thumb" src="${img}" />` : ''}
           </label>
           ${Object.keys(ICONS).filter(k => k !== 'upload').map(k => `
-            <div class="ftt-visual-tile ${k === 'cutlery' ? 'active' : ''}" onclick="fttSelectIcon('strip-step-${id}', '${k}', 'step-icon-${id}', 'step-img-${id}', this)">${ICONS[k]}</div>
+            <div class="ftt-visual-tile ${!img && k === (icon || 'cutlery') ? 'active' : ''}" onclick="fttSelectIcon('strip-step-${id}', '${k}', 'step-icon-${id}', 'step-img-${id}', this)">${ICONS[k]}</div>
           `).join('')}
         </div>
-        <input type="hidden" class="step-input-icon" id="step-icon-${id}" value="cutlery" />
+        <input type="hidden" class="step-input-icon" id="step-icon-${id}" value="${img ? '' : (icon || 'cutlery')}" />
         <input type="hidden" class="step-input-img" id="step-img-${id}" value="${img}" />
       </div>
-      <button type="button" class="ftt-btn-pill-small" style="align-self:center; margin:8px auto; display:block;" onclick="fttInsertStepAfter(this.closest('.ftt-step-builder-wrapper'))">+ Insert Next Step</button>`;
+      <button type="button" class="ftt-btn-small" style="margin:8px auto; display:flex;" onclick="fttInsertStepAfter(this.closest('.ftt-step-builder-wrapper'))">Insert Next Step</button>`;
 
     const list = document.getElementById('ftt-steps-builder-list');
     ref?.nextSibling ? list.insertBefore(wrap, ref.nextSibling) : list.appendChild(wrap);
@@ -1040,9 +1513,67 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
     });
   }
 
+  window.fttOpenNewCreator = function () {
+    document.getElementById('edit-item-id').value = '';
+    document.getElementById('ftt-recipe-form').reset();
+    document.getElementById('new-type').value = browseMode;
+    fttToggleCreatorType();
+    document.getElementById('new-cover-data').value = '';
+    document.getElementById('new-cover-icon').value = 'cutlery';
+    renderCoverVisualStrip();
+    document.getElementById('ftt-ingredients-builder-list').innerHTML = '';
+    document.getElementById('ftt-utensils-builder-list').innerHTML = '';
+    document.getElementById('ftt-steps-builder-list').innerHTML = '';
+    fttAddVisualIngredient();
+    fttAddVisualUtensil();
+    fttInsertStepAfter(null);
+    fttSwitchView('create');
+  };
+
+  window.fttEditGuide = function (id) {
+    const item = allItems.find(x => x.id === id);
+    if (!item) return;
+
+    document.getElementById('edit-item-id').value = item.id;
+    document.getElementById('new-type').value = item.type || 'recipe';
+    fttToggleCreatorType();
+    document.getElementById('new-title').value = item.title || '';
+    document.getElementById('new-creator').value = item.creator || '';
+    document.getElementById('new-category').value = item.category || 'Lunch';
+    document.getElementById('new-difficulty').value = item.difficulty || 'Easy';
+    document.getElementById('new-time').value = item.time || '';
+    document.getElementById('new-desc').value = item.desc || '';
+
+    renderCoverVisualStrip();
+    document.getElementById('new-cover-data').value = item.image || '';
+    document.getElementById('new-cover-icon').value = item.icon || 'cutlery';
+    if (item.image) {
+      const t = document.getElementById('tile-upload-cover');
+      const img = document.createElement('img');
+      img.className = 'ftt-tile-thumb'; img.src = item.image; t.appendChild(img);
+      t.parentElement.querySelectorAll('.ftt-visual-tile').forEach(el => el.classList.remove('active'));
+      t.classList.add('active');
+    } else if (item.icon) {
+      const strip = document.getElementById('cover-visual-strip');
+      strip.querySelectorAll('.ftt-visual-tile').forEach(el => el.classList.toggle('active', el.dataset.icon === item.icon));
+    }
+
+    document.getElementById('ftt-ingredients-builder-list').innerHTML = '';
+    (item.ingredients || []).forEach(ing => fttAddVisualIngredient(ing.name || ing, ing.image || ''));
+
+    document.getElementById('ftt-utensils-builder-list').innerHTML = '';
+    (item.tools || []).forEach(tool => fttAddVisualUtensil(tool.name || tool, tool.image || ''));
+
+    document.getElementById('ftt-steps-builder-list').innerHTML = '';
+    (item.steps || []).forEach(s => fttInsertStepAfter(null, s.text, s.timerSeconds, s.warning, s.image, s.icon));
+
+    fttSwitchView('create');
+  };
+
   window.fttSaveItem = function (e) {
     e.preventDefault();
     const type = document.getElementById('new-type').value;
+    const existingId = document.getElementById('edit-item-id').value;
 
     const ingredients = Array.from(document.querySelectorAll('#ftt-ingredients-builder-list .ftt-mini-row')).map(r => ({
       name: r.querySelector('.ingredient-name-val').value.trim(),
@@ -1067,8 +1598,8 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
 
     if (!steps.length) return alert("Please add at least 1 step.");
 
-    const newGuide = {
-      id: 'custom-' + Date.now(),
+    const guideObj = {
+      id: existingId || ('custom-' + Date.now()),
       type,
       title: document.getElementById('new-title').value.trim(),
       creator: document.getElementById('new-creator').value.trim() || 'Participant',
@@ -1084,15 +1615,9 @@ label { display: block; font-family: 'Montserrat', sans-serif; font-weight: 700;
       steps
     };
 
-    saveCustomItem(newGuide);
-    fttStartGuide(newGuide.id);
+    saveCustomItem(guideObj);
+    fttStartGuide(guideObj.id);
   };
-
-  function seedDefaultBuilderItems() {
-    fttAddVisualIngredient("2 slices bread", "");
-    fttAddVisualUtensil("Frying pan", "");
-    fttInsertStepAfter(null, "Step 1 description...", 0, "", "");
-  }
 
   init();
 })();

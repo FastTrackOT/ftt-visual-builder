@@ -28,6 +28,12 @@
   --ftt-font-body: 'Nunito', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
+@property --ftt-rainbow-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
 * { box-sizing: border-box; }
 
 body {
@@ -41,7 +47,7 @@ body {
 }
 
 svg, svg * { pointer-events: none !important; }
-button, .ftt-dot-btn, .ftt-nav-btn, .ftt-toggle-option, .ftt-step-text-clickable {
+button, .ftt-library-tile, .ftt-dot-btn, .ftt-nav-btn, .ftt-toggle-option, label.ftt-btn-white, label.ftt-btn-small, .ftt-step-text-clickable {
   cursor: pointer !important;
   user-select: none;
 }
@@ -106,7 +112,7 @@ button, .ftt-dot-btn, .ftt-nav-btn, .ftt-toggle-option, .ftt-step-text-clickable
 
 .ftt-toggle-option.active { color: var(--ftt-white); }
 
-/* ==== Buttons (10px Rounded Squares/Rectangles) ==== */
+/* ==== Buttons (10px Rounded Squares/Rectangles, Dark Teal Hover) ==== */
 .ftt-btn {
   display: inline-flex;
   align-items: center;
@@ -198,6 +204,50 @@ button, .ftt-dot-btn, .ftt-nav-btn, .ftt-toggle-option, .ftt-step-text-clickable
   color: var(--ftt-white);
 }
 
+/* White AI Generate Button With Moving Rainbow Border on Hover */
+.ftt-btn-generate {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 15px;
+  border-radius: var(--ftt-radius-card);
+  font-family: var(--ftt-font-heading);
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--ftt-dark-green);
+  border: 2px solid var(--ftt-border-strong);
+  background: var(--ftt-white);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.ftt-btn-generate:hover {
+  color: var(--ftt-white);
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--ftt-dark-green), var(--ftt-dark-green)) padding-box,
+    conic-gradient(
+      from var(--ftt-rainbow-angle),
+      #ff595e,
+      #ffca3a,
+      #8ac926,
+      #1982c4,
+      #6a4c93,
+      #ff595e
+    ) border-box;
+  animation: fttRainbowSpin 2s linear infinite;
+}
+
+@keyframes fttRainbowSpin {
+  to { --ftt-rainbow-angle: 360deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ftt-btn-generate:hover { animation: none; }
+}
+
 /* === Inline Admin Panel === */
 .ftt-admin-bar {
   max-width: 820px;
@@ -208,9 +258,33 @@ button, .ftt-dot-btn, .ftt-nav-btn, .ftt-toggle-option, .ftt-step-text-clickable
   background: var(--ftt-calm-blue);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 .ftt-admin-bar-inputs { display: flex; gap: 10px; flex-wrap: wrap; }
+.ftt-admin-tools-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ftt-border);
+}
+@media (min-width: 640px) { .ftt-admin-tools-grid { grid-template-columns: 1fr 1fr; } }
+.ftt-admin-subbox {
+  background: var(--ftt-white);
+  border: 1px solid var(--ftt-border);
+  border-radius: 6px;
+  padding: 14px;
+}
+.ftt-style-ref-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.ftt-style-ref-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 4px;
+  border: 1px solid var(--ftt-border);
+  background: var(--ftt-calm-blue);
+  overflow: hidden;
+}
+.ftt-style-ref-thumb img { width: 100%; height: 100%; object-fit: cover; }
 
 /* === Search & Filter Row === */
 .ftt-search-container {
@@ -250,8 +324,8 @@ button, .ftt-dot-btn, .ftt-nav-btn, .ftt-toggle-option, .ftt-step-text-clickable
 .ftt-scroll-track::-webkit-scrollbar { display: none; }
 
 .ftt-recipe-slide {
-  flex: 0 0 min(82vw, 380px);
-  width: min(82vw, 380px);
+  flex: 0 0 min(84vw, 400px);
+  width: min(84vw, 400px);
   scroll-snap-align: center;
   margin: 0 auto;
 }
@@ -263,29 +337,44 @@ button, .ftt-dot-btn, .ftt-nav-btn, .ftt-toggle-option, .ftt-step-text-clickable
   color: var(--ftt-charcoal);
   border: 1px solid var(--ftt-border);
   border-radius: var(--ftt-radius-card);
-  padding: 22px;
+  padding: 18px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
 }
 
+.ftt-card-visual {
+  height: 44%;
+  background: var(--ftt-calm-blue);
+  border: 1px solid var(--ftt-border);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+.ftt-card-visual img { width: 100%; height: 100%; object-fit: cover; }
+
+.ftt-card-body-wrap { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .ftt-card-header-row {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 8px;
+  gap: 8px;
+  margin-bottom: 4px;
 }
 .ftt-card-title {
   font-family: var(--ftt-font-heading);
-  font-size: 21px;
+  font-size: 20px;
   font-weight: 700;
   color: var(--ftt-dark-green);
   margin: 0;
 }
 .ftt-status-tag {
   display: inline-block;
-  padding: 4px 8px;
+  padding: 3px 8px;
   border-radius: 4px;
   font-family: var(--ftt-font-heading);
   font-weight: 700;
@@ -294,12 +383,12 @@ button, .ftt-dot-btn, .ftt-nav-btn, .ftt-toggle-option, .ftt-step-text-clickable
   color: #92400e;
   white-space: nowrap;
 }
-.ftt-card-details { font-size: 13px; font-weight: 700; color: var(--ftt-teal); margin-bottom: 12px; }
+.ftt-card-details { font-size: 13px; font-weight: 700; color: var(--ftt-teal); margin-bottom: 8px; }
 .ftt-card-desc {
   font-size: 15px;
-  line-height: 1.5;
+  line-height: 1.45;
   color: var(--ftt-charcoal);
-  margin: 0 0 16px 0;
+  margin: 0 0 12px 0;
   flex: 1;
   overflow-y: auto;
 }
@@ -394,9 +483,25 @@ button, .ftt-dot-btn, .ftt-nav-btn, .ftt-toggle-option, .ftt-step-text-clickable
   background: var(--ftt-white);
   border: 1px solid var(--ftt-border);
   border-radius: 6px;
-  padding: 10px 12px;
+  padding: 8px 10px;
   margin-bottom: 8px;
 }
+.ftt-prep-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  background: var(--ftt-calm-blue);
+  border: 1px solid var(--ftt-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ftt-teal);
+}
+.ftt-prep-thumb img { width: 100%; height: 100%; object-fit: cover; }
 
 /* Bordered Step Cards */
 .ftt-step-box {
@@ -413,6 +518,20 @@ button, .ftt-dot-btn, .ftt-nav-btn, .ftt-toggle-option, .ftt-step-text-clickable
 .ftt-step-box.completed { opacity: 0.92; background: var(--ftt-calm-blue); }
 
 .ftt-step-num { font-family: var(--ftt-font-heading); font-weight: 700; font-size: 19px; color: var(--ftt-dark-green); margin: 0; }
+.ftt-step-media {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  max-height: 360px;
+  border-radius: 6px;
+  background: var(--ftt-calm-blue);
+  border: 1px solid var(--ftt-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin: 12px 0 16px;
+}
+.ftt-step-media img { width: 100%; height: 100%; object-fit: contain; }
 .ftt-step-text {
   font-size: 18px;
   font-weight: 700;
@@ -469,6 +588,22 @@ button, .ftt-dot-btn, .ftt-nav-btn, .ftt-toggle-option, .ftt-step-text-clickable
   justify-content: center;
   padding: 16px;
 }
+.ftt-modal-box {
+  background: var(--ftt-white);
+  color: var(--ftt-charcoal);
+  border: 1px solid var(--ftt-border);
+  border-radius: var(--ftt-radius-card);
+  padding: 24px;
+  max-width: 660px;
+  width: 100%;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+}
+.ftt-modal-close { background: none; border: none; font-size: 26px; color: var(--ftt-charcoal); line-height: 1; }
+.ftt-library-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; overflow-y: auto; padding: 8px 0; }
+.ftt-library-tile { background: var(--ftt-calm-blue); border: 1px solid var(--ftt-border); border-radius: 6px; padding: 6px; text-align: center; }
+.ftt-library-tile img { width: 100%; height: 80px; object-fit: contain; border-radius: 4px; background: var(--ftt-white); }
 
 .ftt-celebration-box {
   position: relative;
@@ -553,7 +688,7 @@ button, .ftt-dot-btn, .ftt-nav-btn, .ftt-toggle-option, .ftt-step-text-clickable
 .ftt-field:last-child { margin-bottom: 0; }
 
 label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; font-size: 14px; margin-bottom: 6px; color: var(--ftt-dark-green); }
-.ftt-input {
+.ftt-input, .ftt-textarea {
   width: 100%;
   padding: 11px 14px;
   border: 1px solid var(--ftt-border);
@@ -563,10 +698,34 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
   background: var(--ftt-white);
   color: var(--ftt-charcoal);
 }
+.ftt-textarea { min-height: 84px; resize: vertical; }
 
 .ftt-between-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
 .ftt-mini-list, .ftt-step-list { display: flex; flex-direction: column; gap: 12px; }
 .ftt-mini-row { display: flex; align-items: center; gap: 10px; background: var(--ftt-calm-blue); border: 1px solid var(--ftt-border); border-radius: 6px; padding: 10px; flex-wrap: wrap; }
+
+.ftt-media-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ftt-media-preview-box {
+  width: 72px;
+  height: 52px;
+  border-radius: 6px;
+  background: var(--ftt-calm-blue);
+  border: 1px solid var(--ftt-border);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ftt-teal);
+}
+.ftt-media-preview-box img { width: 100%; height: 100%; object-fit: cover; }
 
 /* Print Styles */
 @media print {
@@ -614,9 +773,50 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
         <button type="button" class="ftt-btn" onclick="fttUnlockAdmin()">Unlock</button>
       </div>
 
-      <div id="ftt-admin-active-group" style="display:none; align-items:center; justify-content:space-between; width:100%; gap:12px; flex-wrap:wrap;">
-        <span style="font-weight:700; font-size:15px; color:var(--ftt-dark-green);" id="ftt-admin-status-text">Admin unlocked</span>
-        <button type="button" class="ftt-btn-white" onclick="fttLockAdmin()">Lock</button>
+      <div id="ftt-admin-active-group" style="display:none; flex-direction:column; gap:12px;">
+        <div class="ftt-between-row" style="margin:0;">
+          <span style="font-weight:700; font-size:15px; color:var(--ftt-dark-green);" id="ftt-admin-status-text">Admin unlocked</span>
+          <button type="button" class="ftt-btn-white" onclick="fttLockAdmin()">Lock</button>
+        </div>
+
+        <div class="ftt-admin-tools-grid">
+          <div class="ftt-admin-subbox">
+            <strong style="font-family:var(--ftt-font-heading); font-size:14px; color:var(--ftt-dark-green);">Auto-Fill Premade Pictures</strong>
+            <p style="font-size:13px; margin:4px 0 10px;">Create AI pictures for premade recipe and story steps missing an image.</p>
+            <button type="button" id="ftt-autofill-btn" class="ftt-btn-small ftt-btn-small--green" onclick="fttAutoGeneratePremadeImages()">Generate All</button>
+            <span id="ftt-autofill-status" style="font-size:12px; font-weight:700; color:var(--ftt-teal); display:block; margin-top:6px;"></span>
+          </div>
+
+          <div class="ftt-admin-subbox">
+            <strong style="font-family:var(--ftt-font-heading); font-size:14px; color:var(--ftt-dark-green);">Clear Old Cached Pictures</strong>
+            <p style="font-size:13px; margin:4px 0 10px;">Delete all previously saved pictures from the Photo Library cache.</p>
+            <button type="button" id="ftt-clear-cache-btn" class="ftt-btn-small" style="color:var(--ftt-danger);" onclick="fttClearImageCache()">Clear Cache</button>
+            <span id="ftt-clear-cache-status" style="font-size:12px; font-weight:700; color:var(--ftt-teal); display:block; margin-top:6px;"></span>
+          </div>
+
+          <div class="ftt-admin-subbox">
+            <strong style="font-family:var(--ftt-font-heading); font-size:14px; color:var(--ftt-dark-green);">Bulk Photo Upload</strong>
+            <p style="font-size:13px; margin:4px 0 10px;">Upload photos to the Photo Library. File names become search words.</p>
+            <label class="ftt-btn-small ftt-btn-small--green" style="margin:0;">
+              Choose Photos
+              <input type="file" accept="image/*" multiple style="display:none;" onchange="fttBulkUploadPhotos(event)" />
+            </label>
+            <span id="ftt-bulk-status" style="font-size:12px; font-weight:700; color:var(--ftt-teal); display:block; margin-top:6px;"></span>
+          </div>
+
+          <div class="ftt-admin-subbox">
+            <strong style="font-family:var(--ftt-font-heading); font-size:14px; color:var(--ftt-dark-green);">AI Style Guide</strong>
+            <p style="font-size:13px; margin:4px 0 10px;">Upload up to 3 example pictures so new AI pictures match your style.</p>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <label class="ftt-btn-small" style="margin:0;">
+                Add Examples
+                <input type="file" accept="image/*" multiple style="display:none;" onchange="fttUploadStyleRefs(event)" />
+              </label>
+              <button type="button" class="ftt-btn-small" onclick="fttClearStyleRefs()">Clear</button>
+            </div>
+            <div class="ftt-style-ref-row" id="ftt-style-ref-list"></div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -663,6 +863,22 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
   <main id="ftt-view-create" style="display:none;">
     <form id="ftt-recipe-form" class="ftt-creator-stack" onsubmit="fttSaveItem(event)">
       <input type="hidden" id="edit-item-id" value="" />
+
+      <!-- AI Full Recipe / Visual Story Builder Card -->
+      <section class="ftt-creator-card">
+        <h3>Build with AI</h3>
+        <p style="font-size:14px; margin:0 0 12px;">Write what you want to make or practice with as many details as you like, and AI will fill in the steps for you to review.</p>
+        <div class="ftt-field">
+          <textarea id="ftt-ai-guide-prompt" class="ftt-textarea" placeholder="e.g. Make toasted ham and cheese sandwich using a sandwich press, include safety tips for hot plates and timers..."></textarea>
+        </div>
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+          <button type="button" id="ftt-ai-build-btn" class="ftt-btn-generate" onclick="fttGenerateFullGuide()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z"/></svg>
+            <span>Build</span>
+          </button>
+          <span id="ftt-ai-build-status" style="font-size:13px; font-weight:700; color:var(--ftt-teal);"></span>
+        </div>
+      </section>
 
       <!-- Basic Details Card -->
       <section class="ftt-creator-card">
@@ -753,6 +969,35 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     </form>
   </main>
 
+  <!-- PHOTO LIBRARY MODAL -->
+  <div id="ftt-library-modal" class="ftt-modal-overlay" style="display:none;">
+    <div class="ftt-modal-box">
+      <div class="ftt-between-row">
+        <h3 style="font-family:var(--ftt-font-heading); font-weight:700; margin:0; color:var(--ftt-dark-green);">Photo Library</h3>
+        <button type="button" class="ftt-modal-close" aria-label="Close" onclick="fttCloseImageLibrary()">&times;</button>
+      </div>
+      <input type="text" id="ftt-library-search" class="ftt-input" placeholder="Search pictures (e.g. bread, teeth, pan)..." oninput="fttDebounceCacheSearch()" style="margin:12px 0;" />
+      <div class="ftt-library-grid" id="ftt-library-grid"></div>
+    </div>
+  </div>
+
+  <!-- AI VISUAL GENERATOR MODAL -->
+  <div id="ftt-ai-modal" class="ftt-modal-overlay" style="display:none;">
+    <div class="ftt-modal-box" style="max-width:480px;">
+      <div class="ftt-between-row">
+        <h3 style="font-family:var(--ftt-font-heading); font-weight:700; margin:0; color:var(--ftt-dark-green);">Create Picture</h3>
+        <button type="button" class="ftt-modal-close" aria-label="Close" onclick="fttCloseAiModal()">&times;</button>
+      </div>
+      <p style="font-size:14px; color:var(--ftt-charcoal); margin:8px 0 12px;">Describe what you want to see (image only, no text). Your picture is saved to the Photo Library with this description.</p>
+      <input type="text" id="ftt-ai-prompt" class="ftt-input" placeholder="e.g. person brushing teeth at sink" />
+      <div id="ftt-ai-status" style="font-size:13px; font-weight:700; color:var(--ftt-teal); margin-top:10px; display:none;"></div>
+      <div style="display:flex; gap:10px; margin-top:16px;">
+        <button type="button" id="ftt-ai-run-btn" class="ftt-btn" style="flex:1;" onclick="fttRunAiGeneration()">Create</button>
+        <button type="button" class="ftt-btn-white" onclick="fttCloseAiModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <!-- CELEBRATION MODAL -->
   <div id="ftt-celebration-modal" class="ftt-modal-overlay" style="display:none;">
     <div class="ftt-celebration-box">
@@ -771,6 +1016,8 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
 (function () {
   const { DEFAULT_ITEMS = [] } = window.FTT_DATA || {};
 
+  const AI_STAR_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z"/></svg>';
+
   const RECIPE_CATEGORIES = ["Breakfast", "Lunch", "Dinner", "Snacks"];
   const ROUTINE_CATEGORIES = ["Morning Routine", "Evening Routine", "Self-Care", "Community / Work"];
 
@@ -785,6 +1032,9 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
   let activeStep = 0;
   let completedSteps = new Set();
   let activeTimers = {};
+  let activeLibraryContext = null;
+  let activeAiContext = null;
+  let searchDebounceTimer = null;
 
   async function init() {
     let localCustom = [];
@@ -873,6 +1123,7 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
       document.getElementById('ftt-admin-login-group').style.display = 'none';
       document.getElementById('ftt-admin-active-group').style.display = 'flex';
       document.getElementById('ftt-admin-status-text').innerText = `Admin active (${pendingItems.length} waiting)`;
+      loadAdminStyleRefs();
       fttSetBrowseMode(browseMode, false);
     } catch (e) {
       alert("Could not connect to admin queue.");
@@ -908,6 +1159,187 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     document.getElementById('ftt-admin-status-text').innerText = `Admin active (${pendingItems.length} waiting)`;
     fttFilterSearch();
   };
+
+  /* === Admin Clear Old Image Cache === */
+  window.fttClearImageCache = async function () {
+    if (!adminPassphrase) return;
+    if (!confirm("Remove all previously cached pictures from the Photo Library?")) return;
+    const btn = document.getElementById('ftt-clear-cache-btn');
+    const statusEl = document.getElementById('ftt-clear-cache-status');
+    btn.disabled = true;
+    statusEl.innerText = "Clearing cache...";
+
+    try {
+      const res = await fetch('/api/admin/clear-cache', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminKey: adminPassphrase })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        statusEl.innerText = `Cleared ${data.deleted || 0} pictures.`;
+      } else {
+        statusEl.innerText = "Could not clear cache.";
+      }
+    } catch (e) {
+      statusEl.innerText = "Error clearing cache.";
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  /* === Auto-Generate Missing Images For All Premade Guides === */
+  window.fttAutoGeneratePremadeImages = async function () {
+    if (!adminPassphrase) return;
+    const btn = document.getElementById('ftt-autofill-btn');
+    const statusEl = document.getElementById('ftt-autofill-status');
+    btn.disabled = true;
+
+    const tasks = [];
+    allItems.forEach(item => {
+      (item.steps || []).forEach(step => {
+        if (!step.image && step.text) {
+          tasks.push({ target: step, prompt: step.text, context: 'step', maxDim: 540 });
+        }
+      });
+      (item.ingredients || []).forEach(ing => {
+        if (typeof ing === 'object' && !ing.image && ing.name) {
+          tasks.push({ target: ing, prompt: ing.name, context: 'item', maxDim: 320 });
+        }
+      });
+      (item.tools || []).forEach(tool => {
+        if (typeof tool === 'object' && !tool.image && tool.name) {
+          tasks.push({ target: tool, prompt: tool.name, context: 'item', maxDim: 320 });
+        }
+      });
+    });
+
+    if (!tasks.length) {
+      statusEl.innerText = "All premade steps already have pictures.";
+      btn.disabled = false;
+      return;
+    }
+
+    let completed = 0;
+    for (const task of tasks) {
+      completed++;
+      statusEl.innerText = `Creating ${completed} of ${tasks.length}...`;
+      try {
+        const res = await fetch('/api/generate-image', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt: task.prompt, context: task.context })
+        });
+        const data = await res.json();
+        if (res.ok && data.image) {
+          task.target.image = await compressDataUrlAsync(data.image, task.maxDim, 0.72);
+        }
+      } catch (e) {}
+    }
+
+    allItems.forEach(item => {
+      if (!item.image) {
+        const firstStepImg = (item.steps || []).find(s => s.image)?.image || '';
+        if (firstStepImg) item.image = firstStepImg;
+      }
+    });
+
+    statusEl.innerText = "Saving updated guides...";
+    await fetch('/api/admin/save-guides', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ adminKey: adminPassphrase, guides: allItems })
+    });
+
+    statusEl.innerText = `Done! Created ${completed} pictures.`;
+    btn.disabled = false;
+    fttFilterSearch();
+  };
+
+  /* === Admin Bulk Photo Upload & Style Refs === */
+  window.fttBulkUploadPhotos = async function (event) {
+    const files = Array.from(event.target.files || []);
+    if (!files.length || !adminPassphrase) return;
+    const statusEl = document.getElementById('ftt-bulk-status');
+    statusEl.innerText = `Preparing ${files.length} photos...`;
+
+    const items = [];
+    for (const file of files.slice(0, 30)) {
+      const cleanName = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
+      const compressed = await fileToCompressedDataUrl(file, 480, 0.72);
+      if (cleanName && compressed) {
+        items.push({ name: cleanName, url: compressed });
+      }
+    }
+
+    statusEl.innerText = "Saving to Photo Library...";
+    const res = await fetch('/api/admin/bulk-images', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ adminKey: adminPassphrase, items })
+    });
+    if (res.ok) {
+      statusEl.innerText = `Added ${items.length} photos to library.`;
+    } else {
+      statusEl.innerText = "Upload failed.";
+    }
+  };
+
+  async function loadAdminStyleRefs() {
+    if (!adminPassphrase) return;
+    const res = await fetch('/api/admin/style-refs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ adminKey: adminPassphrase, action: 'get' })
+    });
+    if (res.ok) {
+      const refs = await res.json();
+      renderStyleRefThumbs(refs);
+    }
+  }
+
+  window.fttUploadStyleRefs = async function (event) {
+    const files = Array.from(event.target.files || []).slice(0, 3);
+    if (!files.length || !adminPassphrase) return;
+    const compressedList = [];
+    for (const f of files) {
+      compressedList.push(await fileToCompressedDataUrl(f, 380, 0.75));
+    }
+    const res = await fetch('/api/admin/style-refs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ adminKey: adminPassphrase, action: 'save', images: compressedList })
+    });
+    if (res.ok) renderStyleRefThumbs(await res.json());
+  };
+
+  window.fttClearStyleRefs = async function () {
+    if (!adminPassphrase) return;
+    await fetch('/api/admin/style-refs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ adminKey: adminPassphrase, action: 'save', images: [] })
+    });
+    renderStyleRefThumbs([]);
+  };
+
+  function renderStyleRefThumbs(refs) {
+    const box = document.getElementById('ftt-style-ref-list');
+    if (!box) return;
+    box.innerHTML = (refs || []).map(url => `<div class="ftt-style-ref-thumb"><img src="${url}" alt="Style reference" /></div>`).join('');
+  }
+
+  function fileToCompressedDataUrl(file, maxDim, quality) {
+    return new Promise((resolve) => {
+      const r = new FileReader();
+      r.onload = (evt) => compressDataUrl(evt.target.result, maxDim, quality, resolve);
+      r.readAsDataURL(file);
+    });
+  }
+
+  function compressDataUrlAsync(dataUrl, maxDim, quality) {
+    return new Promise((resolve) => compressDataUrl(dataUrl, maxDim, quality, resolve));
+  }
 
   /* == Browse Mode & Filtering == */
   window.fttSetBrowseMode = function (mode, navigateToLibrary = true) {
@@ -956,6 +1388,12 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     renderScrollTrack();
   };
 
+  function getCardCoverImage(r) {
+    if (r.image) return r.image;
+    const stepWithImg = (r.steps || []).find(s => s.image);
+    return stepWithImg ? stepWithImg.image : '';
+  }
+
   function renderScrollTrack() {
     const track = document.getElementById('ftt-scroll-track');
     const dots = document.getElementById('ftt-carousel-dots');
@@ -971,6 +1409,10 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
 
     controls.style.display = 'flex';
     track.innerHTML = filteredItems.map((r, i) => {
+      const coverUrl = getCardCoverImage(r);
+      const visualHtml = coverUrl
+        ? `<div class="ftt-card-visual"><img src="${coverUrl}" alt="${r.title}" loading="${i === 0 ? 'eager' : 'lazy'}" /></div>`
+        : '';
       const pendingTag = r._isPending ? `<span class="ftt-status-tag">Pending</span>` : '';
       const adminButtons = r._isPending
         ? `<button type="button" class="ftt-btn" onclick="fttModerateIdea('${r.id}', 'approve')">Approve</button>
@@ -980,7 +1422,8 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
       return `
         <div class="ftt-recipe-slide" id="slide-${i}">
           <article class="ftt-card">
-            <div>
+            ${visualHtml}
+            <div class="ftt-card-body-wrap">
               <div class="ftt-card-header-row">
                 <h2 class="ftt-card-title">${r.title}</h2>
                 ${pendingTag}
@@ -1072,7 +1515,10 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     if (!isRoutine) {
       const renderPrepCards = (items) => (items || []).map(item => {
         const name = typeof item === 'object' ? item.name : item;
-        return `<div class="ftt-prep-item-card"><input type="checkbox" aria-label="Ready: ${name}" /><span style="font-weight:700;">${name}</span></div>`;
+        const thumb = typeof item === 'object' && item.image
+          ? `<div class="ftt-prep-thumb"><img src="${item.image}" alt="${name}" loading="lazy" /></div>`
+          : '';
+        return `<div class="ftt-prep-item-card"><input type="checkbox" aria-label="Ready: ${name}" />${thumb}<span style="font-weight:700;">${name}</span></div>`;
       }).join('');
 
       html += `
@@ -1093,6 +1539,7 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     html += activeItem.steps.map((s, idx) => {
       const i = isRoutine ? idx : idx + 1;
       const isFirstRoutineStep = isRoutine && idx === 0;
+      const visual = s.image ? `<div class="ftt-step-media"><img src="${s.image}" alt="Step ${idx + 1}" loading="lazy" /></div>` : '';
       const warn = s.warning ? `<div class="ftt-step-warning">Reminder: ${s.warning}</div>` : '';
       const spokenText = `Step ${idx + 1}. ${s.text}${s.warning ? '. Reminder: ' + s.warning : ''}`;
       const escapedSpeech = spokenText.replace(/'/g, "\\'");
@@ -1112,6 +1559,7 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
             <div class="ftt-step-num">Step ${idx + 1}</div>
             <button type="button" class="ftt-btn-small ftt-step-voice-btn" id="voice-btn-${i}" onclick="fttSpeakStep('${escapedSpeech}', this)">Listen</button>
           </div>
+          ${visual}
           <div class="ftt-step-text ft-step-text-clickable" title="Click to listen" onclick="fttSpeakStep('${escapedSpeech}', document.getElementById('voice-btn-${i}'))">${s.text}</div>
           ${warn}${timer}
           <button type="button" class="ftt-step-btn-check" id="btn-check-step-${i}" onclick="fttToggleStep(${i})">Done</button>
@@ -1168,6 +1616,10 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     delete cleanCopy._isPending;
     const compressed = LZString.compressToEncodedURIComponent(JSON.stringify(cleanCopy));
     const shareUrl = `${window.location.origin}${window.location.pathname}#g=${compressed}`;
+    if (shareUrl.length > 14000) {
+      alert("This item has too many custom photos for a link. Edit it and set Sharing to Public to submit instead.");
+      return;
+    }
     navigator.clipboard.writeText(shareUrl).then(() => {
       alert("Link copied.");
     });
@@ -1197,6 +1649,155 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     if (idx >= 0) allItems[idx] = itemObj;
     else allItems.unshift(itemObj);
     fttSetBrowseMode(itemObj.type || 'recipe', false);
+  }
+
+  /* ==== AI Full Guide Generator === */
+  window.fttGenerateFullGuide = async function () {
+    const details = document.getElementById('ftt-ai-guide-prompt').value.trim();
+    if (!details) return alert("Please write some details first.");
+
+    const btn = document.getElementById('ftt-ai-build-btn');
+    const status = document.getElementById('ftt-ai-build-status');
+    const type = document.getElementById('new-type').value;
+
+    btn.disabled = true;
+    status.innerText = "Writing steps for you to review...";
+
+    try {
+      const res = await fetch('/api/generate-guide', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ details, type })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not build guide");
+
+      if (data.title) document.getElementById('new-title').value = data.title;
+      if (data.time) document.getElementById('new-time').value = data.time;
+      if (data.desc) document.getElementById('new-desc').value = data.desc;
+      if (data.difficulty) document.getElementById('new-difficulty').value = data.difficulty;
+
+      if (type === 'recipe') {
+        document.getElementById('ftt-ingredients-builder-list').innerHTML = '';
+        (data.ingredients || []).forEach(ing => fttAddVisualIngredient(ing, ''));
+
+        document.getElementById('ftt-utensils-builder-list').innerHTML = '';
+        (data.tools || []).forEach(tool => fttAddVisualUtensil(tool, ''));
+      }
+
+      document.getElementById('ftt-steps-builder-list').innerHTML = '';
+      (data.steps || []).forEach(s => {
+        fttInsertStepAfter(null, s.text || '', s.timerSeconds || 0, s.warning || '', '');
+      });
+
+      status.innerText = "Done! Review and edit your cards below.";
+    } catch (err) {
+      status.innerText = "Error: " + err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  /* ==== Photo Library Search & AI Picture Generation ==== */
+  window.fttOpenImageLibrary = function (type, id) {
+    activeLibraryContext = { type, id };
+    document.getElementById('ftt-library-modal').style.display = 'flex';
+    document.getElementById('ftt-library-search').value = '';
+    fetchCachedImages('');
+  };
+  window.fttCloseImageLibrary = () => document.getElementById('ftt-library-modal').style.display = 'none';
+
+  window.fttDebounceCacheSearch = function () {
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => {
+      const q = document.getElementById('ftt-library-search').value.trim();
+      fetchCachedImages(q);
+    }, 250);
+  };
+
+  async function fetchCachedImages(q) {
+    const grid = document.getElementById('ftt-library-grid');
+    grid.innerHTML = '<div style="padding:16px; color:var(--ftt-charcoal);">Loading pictures...</div>';
+    try {
+      const res = await fetch(`/api/cached-images?q=${encodeURIComponent(q)}`);
+      const items = await res.json();
+      grid.innerHTML = items.length ? items.map(i => `
+        <div class="ftt-library-tile" onclick="fttSelectLibraryPhoto('${i.url}')">
+          <img src="${i.url}" alt="${i.name}" loading="lazy" />
+          <span style="font-size:11px; font-weight:700; color:var(--ftt-dark-green); display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:4px;">${i.name}</span>
+        </div>`).join('') : '<div style="padding:20px; text-align:center; width:100%;">No pictures found. Click Generate to create one.</div>';
+    } catch (e) {
+      grid.innerHTML = '<div style="padding:16px;">Could not load pictures.</div>';
+    }
+  }
+
+  window.fttSelectLibraryPhoto = function (url) {
+    applyVisualToContext(activeLibraryContext, url);
+    fttCloseImageLibrary();
+  };
+
+  window.fttOpenAiModal = function (type, id) {
+    activeAiContext = { type, id };
+    document.getElementById('ftt-ai-prompt').value = '';
+    document.getElementById('ftt-ai-status').style.display = 'none';
+    document.getElementById('ftt-ai-run-btn').disabled = false;
+    document.getElementById('ftt-ai-modal').style.display = 'flex';
+  };
+  window.fttCloseAiModal = () => document.getElementById('ftt-ai-modal').style.display = 'none';
+
+  window.fttRunAiGeneration = async function () {
+    const prompt = document.getElementById('ftt-ai-prompt').value.trim();
+    if (!prompt) return alert("Please type what you want to see.");
+    const status = document.getElementById('ftt-ai-status');
+    const btn = document.getElementById('ftt-ai-run-btn');
+    const context = activeAiContext?.type === 'step' ? 'step' : 'item';
+
+    btn.disabled = true;
+    status.innerText = "Creating picture...";
+    status.style.display = 'block';
+
+    try {
+      const res = await fetch('/api/generate-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, context })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.image) throw new Error(data.error || "Could not create picture");
+
+      const maxDim = context === 'step' ? 540 : 320;
+      compressDataUrl(data.image, maxDim, 0.72, (compressed) => {
+        applyVisualToContext(activeAiContext, compressed);
+        fttCloseAiModal();
+      });
+    } catch (err) {
+      status.innerText = "Error: " + err.message;
+      btn.disabled = false;
+    }
+  };
+
+  function compressDataUrl(dataUrl, maxDim, quality, callback) {
+    const imgObj = new Image();
+    imgObj.onload = () => {
+      const canvas = document.createElement('canvas');
+      const scale = Math.min(1, maxDim / Math.max(imgObj.width, imgObj.height));
+      canvas.width = Math.round(imgObj.width * scale);
+      canvas.height = Math.round(imgObj.height * scale);
+      canvas.getContext('2d').drawImage(imgObj, 0, 0, canvas.width, canvas.height);
+      callback(canvas.toDataURL('image/jpeg', quality));
+    };
+    imgObj.src = dataUrl;
+  }
+
+  function applyVisualToContext(ctx, url) {
+    if (!ctx) return;
+    if (ctx.type === 'step') {
+      document.getElementById(`step-img-${ctx.id}`).value = url;
+      document.getElementById(`step-preview-${ctx.id}`).innerHTML = `<img src="${url}" alt="Step preview" />`;
+    } else if (ctx.type === 'ingredient' || ctx.type === 'utensil') {
+      document.getElementById(`${ctx.type}-img-${ctx.id}`).value = url;
+      document.getElementById(`${ctx.type}-preview-${ctx.id}`).innerHTML = `<img src="${url}" alt="Item preview" />`;
+    }
   }
 
   /* == Celebration Burst Behind Finish Button == */
@@ -1315,19 +1916,61 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     populateCreatorCategories(type);
   };
 
-  window.fttAddVisualIngredient = (name = "") => fttAddMiniItem('ingredient', name);
-  window.fttAddVisualUtensil = (name = "") => fttAddMiniItem('utensil', name);
+  let miniCounter = 0, stepCounter = 0;
+  window.fttAddVisualIngredient = (name = "", img = "") => fttAddMiniItem('ingredient', name, img);
+  window.fttAddVisualUtensil = (name = "", img = "") => fttAddMiniItem('utensil', name, img);
 
-  function fttAddMiniItem(type, name) {
+  function fttAddMiniItem(type, name, img) {
+    miniCounter++;
+    const id = miniCounter;
     const row = document.createElement('div');
     row.className = 'ftt-mini-row';
     row.innerHTML = `
-      <input type="text" class="ftt-input ${type}-name-val" placeholder="${type === 'ingredient' ? 'Ingredient' : 'Tool'} name..." value="${name}" style="flex:1; min-width:160px; padding:9px 12px;" />
+      <div class="ftt-prep-thumb" id="${type}-preview-${id}">${img ? `<img src="${img}" alt="Item preview" />` : 'None'}</div>
+      <input type="text" class="ftt-input ${type}-name-val" placeholder="${type === 'ingredient' ? 'Ingredient' : 'Tool'} name..." value="${name}" style="flex:1; min-width:140px; padding:8px 12px;" />
+      <button type="button" class="ftt-btn-generate" onclick="fttOpenAiModal('${type}', '${id}')">${AI_STAR_ICON}<span>Generate</span></button>
+      <button type="button" class="ftt-btn-small" onclick="fttOpenImageLibrary('${type}', '${id}')">Photo Library</button>
+      <label class="ftt-btn-small" style="margin:0;">Upload<input type="file" accept="image/*" style="display:none;" onchange="fttHandleMiniUpload(event, '${type}', '${id}')" /></label>
+      <input type="hidden" class="${type}-img-val" id="${type}-img-${id}" value="${img}" />
       <button type="button" class="ftt-btn-small" style="color:var(--ftt-danger);" aria-label="Remove" onclick="this.closest('.ftt-mini-row').remove()">Remove</button>`;
     document.getElementById(`ftt-${type}s-builder-list`).appendChild(row);
   }
 
-  window.fttInsertStepAfter = function (ref, val = "", timer = 0, warning = "") {
+  window.fttHandleMiniUpload = (e, type, id) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = (evt) => {
+      compressDataUrl(evt.target.result, 320, 0.7, (compressed) => {
+        document.getElementById(`${type}-img-${id}`).value = compressed;
+        document.getElementById(`${type}-preview-${id}`).innerHTML = `<img src="${compressed}" alt="Uploaded preview" />`;
+      });
+    };
+    r.readAsDataURL(file);
+  };
+
+  window.fttHandleStepUpload = (e, id) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = (evt) => {
+      compressDataUrl(evt.target.result, 540, 0.72, (compressed) => {
+        document.getElementById(`step-img-${id}`).value = compressed;
+        document.getElementById(`step-preview-${id}`).innerHTML = `<img src="${compressed}" alt="Uploaded step preview" />`;
+      });
+    };
+    r.readAsDataURL(file);
+  };
+
+  window.fttClearStepMedia = (id) => {
+    document.getElementById(`step-img-${id}`).value = '';
+    document.getElementById(`step-preview-${id}`).innerHTML = 'No image';
+  };
+
+  /* Each Step Is Its Own Separate White Card */
+  window.fttInsertStepAfter = function (ref, val = "", timer = 0, warning = "", img = "") {
+    stepCounter++;
+    const id = stepCounter;
     const wrap = document.createElement('div');
     wrap.className = 'ftt-step-builder-wrapper';
     wrap.innerHTML = `
@@ -1346,9 +1989,17 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
         <div class="ftt-field">
           <input type="text" class="ftt-input step-input-warning" placeholder="Safety tip (Optional)..." value="${warning}" />
         </div>
-        <div class="ftt-field">
-          <input type="number" min="0" step="5" class="ftt-input step-input-timer" placeholder="Timer seconds (Optional)" value="${timer || ''}" style="max-width:220px;" />
+        <div class="ftt-between-row" style="margin-bottom:0;">
+          <input type="number" min="0" step="5" class="ftt-input step-input-timer" placeholder="Timer seconds (Optional)" value="${timer || ''}" style="max-width:200px;" />
+          <div class="ftt-media-picker-row">
+            <div class="ftt-media-preview-box" id="step-preview-${id}">${img ? `<img src="${img}" alt="Step preview" />` : 'No image'}</div>
+            <button type="button" class="ftt-btn-generate" onclick="fttOpenAiModal('step', '${id}')">${AI_STAR_ICON}<span>Generate</span></button>
+            <button type="button" class="ftt-btn-small" onclick="fttOpenImageLibrary('step', '${id}')">Photo Library</button>
+            <label class="ftt-btn-small" style="margin:0;">Upload<input type="file" accept="image/*" style="display:none;" onchange="fttHandleStepUpload(event, '${id}')" /></label>
+            <button type="button" class="ftt-btn-small" onclick="fttClearStepMedia('${id}')">Clear</button>
+          </div>
         </div>
+        <input type="hidden" class="step-input-img" id="step-img-${id}" value="${img}" />
       </section>
       <button type="button" class="ftt-btn-small ftt-btn-small--green" style="margin:12px auto 0; display:flex;" onclick="fttInsertStepAfter(this.closest('.ftt-step-builder-wrapper'))">Add Step</button>`;
 
@@ -1405,13 +2056,13 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     document.getElementById('new-desc').value = item.desc || '';
 
     document.getElementById('ftt-ingredients-builder-list').innerHTML = '';
-    (item.ingredients || []).forEach(ing => fttAddVisualIngredient(ing.name || ing));
+    (item.ingredients || []).forEach(ing => fttAddVisualIngredient(ing.name || ing, ing.image || ''));
 
     document.getElementById('ftt-utensils-builder-list').innerHTML = '';
-    (item.tools || []).forEach(tool => fttAddVisualUtensil(tool.name || tool));
+    (item.tools || []).forEach(tool => fttAddVisualUtensil(tool.name || tool, tool.image || ''));
 
     document.getElementById('ftt-steps-builder-list').innerHTML = '';
-    (item.steps || []).forEach(s => fttInsertStepAfter(null, s.text, s.timerSeconds, s.warning));
+    (item.steps || []).forEach(s => fttInsertStepAfter(null, s.text, s.timerSeconds, s.warning, s.image));
 
     fttSwitchView('create');
   };
@@ -1422,21 +2073,26 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     const existingId = document.getElementById('edit-item-id').value;
 
     const ingredients = Array.from(document.querySelectorAll('#ftt-ingredients-builder-list .ftt-mini-row')).map(r => ({
-      name: r.querySelector('.ingredient-name-val').value.trim()
+      name: r.querySelector('.ingredient-name-val').value.trim(),
+      image: r.querySelector('.ingredient-img-val').value
     })).filter(x => x.name);
 
     const tools = Array.from(document.querySelectorAll('#ftt-utensils-builder-list .ftt-mini-row')).map(r => ({
-      name: r.querySelector('.utensil-name-val').value.trim()
+      name: r.querySelector('.utensil-name-val').value.trim(),
+      image: r.querySelector('.utensil-img-val').value
     })).filter(x => x.name);
 
     const steps = Array.from(document.querySelectorAll('#ftt-steps-builder-list .ftt-step-builder-wrapper')).map((r, i) => ({
       num: i + 1,
       text: r.querySelector('.step-input-text').value.trim(),
       warning: r.querySelector('.step-input-warning').value.trim(),
-      timerSeconds: parseInt(r.querySelector('.step-input-timer').value, 10) || 0
+      timerSeconds: parseInt(r.querySelector('.step-input-timer').value, 10) || 0,
+      image: r.querySelector('.step-input-img').value
     })).filter(s => s.text);
 
     if (!steps.length) return alert("Please add at least 1 step.");
+
+    const firstStepImg = steps.find(s => s.image)?.image || '';
 
     const guideObj = {
       id: existingId || ('custom-' + Date.now()),
@@ -1448,6 +2104,7 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
       time: document.getElementById('new-time').value.trim() || '10 Mins',
       servings: type === 'routine' ? 'Daily' : '1-2 People',
       desc: document.getElementById('new-desc').value.trim() || '',
+      image: firstStepImg,
       ingredients: type === 'recipe' ? ingredients : [],
       tools: type === 'recipe' ? tools : [],
       steps

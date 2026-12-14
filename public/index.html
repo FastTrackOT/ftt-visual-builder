@@ -1692,26 +1692,44 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
 
   /* ==== AI Full Guide Generator === */
   /* ==== Auto-Match Text Against Local + Cached Photo Library === */
-  function findBestLibraryImage(phrase, pool) {
+ /* ==== Strict Domain-Safe Photo Library Matcher === */
+  function findBestLibraryImage(phrase, pool, guideType = 'recipe') {
     if (!phrase || !pool.length) return '';
-    const stopWords = new Set(['with', 'from', 'into', 'onto', 'your', 'then', 'that', 'this', 'slices', 'slice', 'tablespoon', 'tablespoons', 'teaspoon', 'cup', 'cups', 'fresh', 'for', 'and', 'the', 'put', 'place', 'turn']);
+    const stopWords = new Set(['with', 'from', 'into', 'onto', 'your', 'then', 'that', 'this', 'slices', 'slice', 'tablespoon', 'tablespoons', 'teaspoon', 'cup', 'cups', 'fresh', 'for', 'and', 'the', 'put', 'place', 'turn', 'step', 'check', 'get', 'use']);
+    const kitchenBlocked = new Set(['oven', 'mitt', 'microwave', 'stove', 'frying', 'pan', 'spatula', 'toaster', 'kettle', 'saucepan', 'knife', 'grater', 'whisk']);
+
     const words = phrase.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !stopWords.has(w));
     if (!words.length) return '';
 
     let bestUrl = '';
     let bestScore = 0;
+
     for (const item of pool) {
       const label = (item.name || '').toLowerCase();
+      const labelWords = label.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/);
+
+      // Block kitchen items from matching personal care / daily routine steps
+      if (guideType === 'routine' && labelWords.some(lw => kitchenBlocked.has(lw))) {
+        continue;
+      }
+
       let score = 0;
       for (const w of words) {
-        if (label.includes(w)) score += w.length;
+        if (labelWords.includes(w)) {
+          score += w.length * 2; // Exact word match
+        } else if (w.length >= 4 && label.includes(w)) {
+          score += w.length;
+        }
       }
+
       if (score > bestScore) {
         bestScore = score;
         bestUrl = item.url || '';
       }
     }
-    return bestUrl;
+
+    // Require a strong match (at least 6 points) so unrelated images are never attached
+    return bestScore >= 6 ? bestUrl : '';
   }
 
   /* ==== AI Full Guide Generator === */
@@ -1724,7 +1742,7 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     const type = document.getElementById('new-type').value;
 
     btn.disabled = true;
-    status.innerText = "Writing steps and matching pictures...";
+    status.innerText = "Breaking into single-action steps...";
 
     try {
       const [guideRes, cacheRes] = await Promise.all([
@@ -1755,18 +1773,19 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
       if (type === 'recipe') {
         document.getElementById('ftt-ingredients-builder-list').innerHTML = '';
         (data.ingredients || []).forEach(ing => {
-          fttAddVisualIngredient(ing, findBestLibraryImage(ing, photoPool));
+          fttAddVisualIngredient(ing, findBestLibraryImage(ing, photoPool, 'recipe'));
         });
 
         document.getElementById('ftt-utensils-builder-list').innerHTML = '';
         (data.tools || []).forEach(tool => {
-          fttAddVisualUtensil(tool, findBestLibraryImage(tool, photoPool));
+          fttAddVisualUtensil(tool, findBestLibraryImage(tool, photoPool, 'recipe'));
         });
       }
 
       document.getElementById('ftt-steps-builder-list').innerHTML = '';
       (data.steps || []).forEach(s => {
-        const matchedImg = findBestLibraryImage(s.text || '', photoPool);
+        const searchKey = s.imageKeyword || s.text || '';
+        const matchedImg = findBestLibraryImage(searchKey, photoPool, type);
         fttInsertStepAfter(null, s.text || '', s.timerSeconds || 0, s.warning || '', matchedImg);
       });
 

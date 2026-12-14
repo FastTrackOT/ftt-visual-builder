@@ -8,5 +8,11 @@
   },
   "ai": {
     "binding": "AI"
-  }
+  },
+  "kv_namespaces": [
+    {
+      "binding": "FTT_STORE",
+      "id": "d63f243e7fc44934bd301d5feae3fbab"
+    }
+  ]
 }

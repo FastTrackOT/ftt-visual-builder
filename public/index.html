@@ -1691,6 +1691,30 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
   }
 
   /* ==== AI Full Guide Generator === */
+  /* ==== Auto-Match Text Against Local + Cached Photo Library === */
+  function findBestLibraryImage(phrase, pool) {
+    if (!phrase || !pool.length) return '';
+    const stopWords = new Set(['with', 'from', 'into', 'onto', 'your', 'then', 'that', 'this', 'slices', 'slice', 'tablespoon', 'tablespoons', 'teaspoon', 'cup', 'cups', 'fresh', 'for', 'and', 'the', 'put', 'place', 'turn']);
+    const words = phrase.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !stopWords.has(w));
+    if (!words.length) return '';
+
+    let bestUrl = '';
+    let bestScore = 0;
+    for (const item of pool) {
+      const label = (item.name || '').toLowerCase();
+      let score = 0;
+      for (const w of words) {
+        if (label.includes(w)) score += w.length;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestUrl = item.url || '';
+      }
+    }
+    return bestUrl;
+  }
+
+  /* ==== AI Full Guide Generator === */
   window.fttGenerateFullGuide = async function () {
     const details = document.getElementById('ftt-ai-guide-prompt').value.trim();
     if (!details) return alert("Please write some details first.");
@@ -1700,33 +1724,50 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     const type = document.getElementById('new-type').value;
 
     btn.disabled = true;
-    status.innerText = "Writing steps for you to review...";
+    status.innerText = "Writing steps and matching pictures...";
 
     try {
-      const res = await fetch('/api/generate-guide', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ details, type })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Could not build guide");
+      const [guideRes, cacheRes] = await Promise.all([
+        fetch('/api/generate-guide', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ details, type })
+        }),
+        fetch('/api/cached-images?q=').catch(() => null)
+      ]);
+
+      const data = await guideRes.json();
+      if (!guideRes.ok) throw new Error(data.error || "Could not build guide");
+
+      let kvImages = [];
+      if (cacheRes && cacheRes.ok) {
+        try { kvImages = await cacheRes.json(); } catch (e) {}
+      }
+      const localImages = Array.isArray(window.FTT_IMAGES) ? window.FTT_IMAGES : [];
+      const photoPool = [...kvImages, ...localImages];
 
       if (data.title) document.getElementById('new-title').value = data.title;
+      if (data.category) populateCreatorCategories(type, data.category);
       if (data.time) document.getElementById('new-time').value = data.time;
       if (data.desc) document.getElementById('new-desc').value = data.desc;
       if (data.difficulty) document.getElementById('new-difficulty').value = data.difficulty;
 
       if (type === 'recipe') {
         document.getElementById('ftt-ingredients-builder-list').innerHTML = '';
-        (data.ingredients || []).forEach(ing => fttAddVisualIngredient(ing, ''));
+        (data.ingredients || []).forEach(ing => {
+          fttAddVisualIngredient(ing, findBestLibraryImage(ing, photoPool));
+        });
 
         document.getElementById('ftt-utensils-builder-list').innerHTML = '';
-        (data.tools || []).forEach(tool => fttAddVisualUtensil(tool, ''));
+        (data.tools || []).forEach(tool => {
+          fttAddVisualUtensil(tool, findBestLibraryImage(tool, photoPool));
+        });
       }
 
       document.getElementById('ftt-steps-builder-list').innerHTML = '';
       (data.steps || []).forEach(s => {
-        fttInsertStepAfter(null, s.text || '', s.timerSeconds || 0, s.warning || '', '');
+        const matchedImg = findBestLibraryImage(s.text || '', photoPool);
+        fttInsertStepAfter(null, s.text || '', s.timerSeconds || 0, s.warning || '', matchedImg);
       });
 
       status.innerText = "Done! Review and edit your cards below.";

@@ -50,7 +50,7 @@ export default {
           ? "Wide angle full scene with generous empty margin around all edges so nothing is cropped, zoomed out view"
           : "Centered single object with wide padding around all edges, zoomed out isolated subject";
 
-        const styledPrompt = `Do not generate text. Do not include any letters, words, numbers, labels, signs, or watermarks. Use simple, visually accessible, high contrast flat cartoon images with bold dark outlines on a clean solid light background (#EDF8F7). ${framing}. Subject: ${rawPrompt}.`;
+        const styledPrompt = `Wordless visual-only illustration, completely blank surfaces with zero writing, simple high-contrast flat cartoon art with bold dark outlines on a solid soft light background (#EDF8F7). ${framing}. Subject: ${rawPrompt}.`;
 
         const styleRefsRaw = await env.FTT_STORE.get("style_refs");
         const styleRefs = styleRefsRaw ? JSON.parse(styleRefsRaw) : [];

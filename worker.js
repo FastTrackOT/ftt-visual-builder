@@ -29,18 +29,19 @@ export default {
       }
     }
 
-    // 2. Generate & Cache High-Contrast Image-Only Visual (No Text Allowed)
+    // 2. Generate & Cache High-Contrast Image-Only Visual (Domain-Isolated, No Text)
     if (url.pathname === "/api/generate-image" && request.method === "POST") {
       try {
         const body = await request.json();
-        const rawPrompt = String(body.prompt || "").trim().slice(0, 160);
+        const rawPrompt = String(body.prompt || "").trim().slice(0, 180);
         const context = body.context === "step" ? "step" : "item";
+        const guideType = body.guideType === "routine" ? "routine" : "recipe";
 
         if (!rawPrompt) {
           return new Response(JSON.stringify({ error: "Please enter a description." }), { status: 400, headers: jsonHeaders });
         }
 
-        const cacheKey = `${context}:${rawPrompt.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+        const cacheKey = `${guideType}:${context}:${rawPrompt.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
         const cached = await env.FTT_STORE.get(`img:${cacheKey}`);
         if (cached) {
           return new Response(JSON.stringify({ image: cached, cached: true }), { headers: jsonHeaders });
@@ -50,7 +51,11 @@ export default {
           ? "Wide angle full scene with generous empty margin around all edges so nothing is cropped, zoomed out view"
           : "Centered single object with wide padding around all edges, zoomed out isolated subject";
 
-        const styledPrompt = `Wordless visual-only illustration, completely blank surfaces with zero writing, simple high-contrast flat cartoon art with bold dark outlines on a solid soft light background (#EDF8F7). ${framing}. Subject: ${rawPrompt}.`;
+        const domainGuard = guideType === "routine"
+          ? "Everyday personal care or home daily living scene. Never include kitchen appliances, microwaves, ovens, oven mitts, or cooking utensils."
+          : "Home kitchen cooking scene.";
+
+        const styledPrompt = `Wordless visual-only illustration, completely blank surfaces with zero writing, simple high-contrast flat cartoon art with bold dark outlines on a solid soft light background (#EDF8F7). ${domainGuard} ${framing}. Subject: ${rawPrompt}.`;
 
         const styleRefsRaw = await env.FTT_STORE.get("style_refs");
         const styleRefs = styleRefsRaw ? JSON.parse(styleRefsRaw) : [];
@@ -75,7 +80,7 @@ export default {
         if (!base64Image) {
           const aiResult = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
             prompt: styledPrompt,
-            steps: 4
+            steps: 6
           });
           base64Image = aiResult?.image;
         }
@@ -88,7 +93,7 @@ export default {
         const indexRaw = await env.FTT_STORE.get("img_index");
         const index = indexRaw ? JSON.parse(indexRaw) : [];
         if (!index.some(i => i.key === cacheKey)) {
-          index.unshift({ key: cacheKey, prompt: rawPrompt, context, createdAt: Date.now() });
+          index.unshift({ key: cacheKey, prompt: rawPrompt, context, guideType, createdAt: Date.now() });
           await env.FTT_STORE.put("img_index", JSON.stringify(index.slice(0, 600)));
         }
 
@@ -98,11 +103,11 @@ export default {
       }
     }
 
-    // 3. AI Full Recipe or Visual Story Generator (Strict JSON Schema + Object/String Handling)
+    // 3. AI Full Recipe or Visual Story Generator (Supports Long Inputs + Atomic Single-Action Steps)
     if (url.pathname === "/api/generate-guide" && request.method === "POST") {
       try {
         const body = await request.json();
-        const details = String(body.details || "").trim().slice(0, 1500);
+        const details = String(body.details || "").trim().slice(0, 8000);
         const type = body.type === "routine" ? "routine" : "recipe";
 
         if (!details) {
@@ -113,9 +118,17 @@ export default {
           ? ["Morning Routine", "Evening Routine", "Self-Care", "Community / Work"]
           : ["Breakfast", "Lunch", "Dinner", "Snacks"];
 
+        const atomicRules = `CRITICAL TASK-ANALYSIS RULES:
+1. If the user provides specific steps or detailed instructions, preserve EVERY single step they wrote in order—never skip, merge, or summarize away their steps.
+2. Break every compound instruction into atomic, literal SINGLE-ACTION micro-steps (maximum 10 words per step). Never combine two actions with "and" or "then". For example, instead of "Turn on shower, check water, and get in", output separate steps: "Turn on the shower tap.", "Check the water temperature with your hand.", "Step into the shower.", "Put soap onto your hands."
+3. Write in calm, clear Australian English (e.g. bench, frying pan, baking tray, capsicum, mince, tomato sauce).
+4. For each step, provide a simple 2-to-3-word concrete visual search tag in "imageKeyword" describing only the key object or action (e.g. "shower tap", "soap hands", "towel dry", "frying pan").
+5. Include a short calm safety or sensory reminder in "warning" only when genuinely helpful (otherwise "").
+6. Set "timerSeconds" to a realistic integer number of seconds if waiting or timing is involved (otherwise 0).`;
+
         const systemPrompt = type === "routine"
-          ? `You are an Australian Occupational Therapist creating a clear, supportive, step-by-step visual story. Write in calm, simple Australian English. Break the activity into small, sequential, single-action steps (4 to 8 steps). Include a short safety or sensory reminder in "warning" only when genuinely helpful (otherwise ""). Set "timerSeconds" to a realistic number of seconds if a step involves waiting or timing (e.g. 120 for brushing teeth, 20 for washing hands), otherwise 0. Keep "ingredients" and "tools" as empty arrays.`
-          : `You are an Australian Occupational Therapist creating an accessible, easy-to-follow step-by-step recipe. Write in calm, simple Australian English using Australian terms (e.g. bench, frying pan, baking tray, capsicum, mince, tomato sauce). List every needed ingredient with clear quantities in "ingredients" and every kitchen item in "tools". Break the cooking process into small, single-action steps (5 to 10 steps). Include a clear, calm safety reminder in "warning" for hot surfaces, sharp knives, or steam (otherwise ""). Set "timerSeconds" to realistic cooking/cooling seconds when helpful, otherwise 0.`;
+          ? `You are an Australian Occupational Therapist creating an accessible step-by-step visual story. ${atomicRules} Keep "ingredients" and "tools" as empty arrays [].`
+          : `You are an Australian Occupational Therapist creating an accessible step-by-step recipe. ${atomicRules} List every needed ingredient with clear quantities in "ingredients" and every kitchen item in "tools".`;
 
         const guideSchema = {
           type: "object",
@@ -133,10 +146,11 @@ export default {
                 type: "object",
                 properties: {
                   text: { type: "string" },
+                  imageKeyword: { type: "string" },
                   warning: { type: "string" },
                   timerSeconds: { type: "integer" }
                 },
-                required: ["text", "warning", "timerSeconds"]
+                required: ["text", "imageKeyword", "warning", "timerSeconds"]
               }
             }
           },
@@ -152,7 +166,7 @@ export default {
             type: "json_schema",
             json_schema: guideSchema
           },
-          max_tokens: 1600
+          max_tokens: 3500
         });
 
         let parsed = llmRes?.response;

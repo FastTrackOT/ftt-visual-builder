@@ -98,7 +98,7 @@ export default {
       }
     }
 
-    // 3. AI Full Recipe or Visual Story Generator (Using Active Llama 3.3 Model)
+    // 3. AI Full Recipe or Visual Story Generator
     if (url.pathname === "/api/generate-guide" && request.method === "POST") {
       try {
         const body = await request.json();
@@ -201,7 +201,79 @@ For a visual story (routine), keep ingredients and tools as empty arrays []. Kee
       return new Response(JSON.stringify({ status: "ok" }), { headers: jsonHeaders });
     }
 
-    // 7. Submit Guide Idea for Admin Approval
+    // 7. Admin Direct Publish / Upsert Single Guide (Auto-Published & Shared)
+    if (url.pathname === "/api/admin/upsert-guide" && request.method === "POST") {
+      const { adminKey, guide, previousId } = await request.json();
+      if (!env.ADMIN_KEY || adminKey !== env.ADMIN_KEY) {
+        return new Response(JSON.stringify({ error: "Incorrect admin password." }), { status: 401, headers: jsonHeaders });
+      }
+      if (!guide || !guide.title || !Array.isArray(guide.steps) || !guide.steps.length) {
+        return new Response(JSON.stringify({ error: "Invalid guide data." }), { status: 400, headers: jsonHeaders });
+      }
+
+      delete guide._isPending;
+      const targetId = previousId || guide.id || `community-${Date.now()}`;
+      guide.id = targetId;
+
+      // Remove from pending queue if it came from a submission
+      const pendingRaw = await env.FTT_STORE.get("pending_ideas");
+      const pending = pendingRaw ? JSON.parse(pendingRaw) : [];
+      const filteredPending = pending.filter(item => item.id !== targetId && item.id !== previousId);
+      await env.FTT_STORE.put("pending_ideas", JSON.stringify(filteredPending));
+
+      // Un-delete if previously deleted
+      const deletedRaw = await env.FTT_STORE.get("deleted_guides");
+      const deletedIds = deletedRaw ? JSON.parse(deletedRaw) : [];
+      if (deletedIds.includes(targetId)) {
+        await env.FTT_STORE.put("deleted_guides", JSON.stringify(deletedIds.filter(x => x !== targetId)));
+      }
+
+      // Upsert into public approved_ideas list
+      const approvedRaw = await env.FTT_STORE.get("approved_ideas");
+      const approved = approvedRaw ? JSON.parse(approvedRaw) : [];
+      const existingIdx = approved.findIndex(item => item.id === targetId || item.id === previousId);
+      if (existingIdx >= 0) {
+        approved[existingIdx] = guide;
+      } else {
+        approved.unshift(guide);
+      }
+      await env.FTT_STORE.put("approved_ideas", JSON.stringify(approved));
+
+      return new Response(JSON.stringify({ status: "published", guide }), { headers: jsonHeaders });
+    }
+
+    // 8. Admin Delete Guide (Works for Pending, Approved, and Built-in Premade Guides)
+    if (url.pathname === "/api/admin/delete-guide" && request.method === "POST") {
+      const { adminKey, id } = await request.json();
+      if (!env.ADMIN_KEY || adminKey !== env.ADMIN_KEY) {
+        return new Response(JSON.stringify({ error: "Incorrect admin password." }), { status: 401, headers: jsonHeaders });
+      }
+      if (!id) {
+        return new Response(JSON.stringify({ error: "Missing guide ID." }), { status: 400, headers: jsonHeaders });
+      }
+
+      // Remove from pending_ideas
+      const pendingRaw = await env.FTT_STORE.get("pending_ideas");
+      const pending = pendingRaw ? JSON.parse(pendingRaw) : [];
+      await env.FTT_STORE.put("pending_ideas", JSON.stringify(pending.filter(item => item.id !== id)));
+
+      // Remove from approved_ideas
+      const approvedRaw = await env.FTT_STORE.get("approved_ideas");
+      const approved = approvedRaw ? JSON.parse(approvedRaw) : [];
+      await env.FTT_STORE.put("approved_ideas", JSON.stringify(approved.filter(item => item.id !== id)));
+
+      // Record in deleted_guides so built-in data.js items stay hidden
+      const deletedRaw = await env.FTT_STORE.get("deleted_guides");
+      const deletedIds = deletedRaw ? JSON.parse(deletedRaw) : [];
+      if (!deletedIds.includes(id)) {
+        deletedIds.push(id);
+        await env.FTT_STORE.put("deleted_guides", JSON.stringify(deletedIds));
+      }
+
+      return new Response(JSON.stringify({ status: "deleted", id }), { headers: jsonHeaders });
+    }
+
+    // 9. Submit Guide Idea for Admin Approval (Public Users)
     if (url.pathname === "/api/submit-idea" && request.method === "POST") {
       try {
         const idea = await request.json();
@@ -223,17 +295,26 @@ For a visual story (routine), keep ingredients and tools as empty arrays []. Kee
       }
     }
 
-    // 8. Fetch Publicly Approved Community Guides
+    // 10. Fetch Publicly Approved Guides & Deleted Built-in IDs
     if (url.pathname === "/api/approved-guides" && request.method === "GET") {
       try {
-        const approvedRaw = await env.FTT_STORE.get("approved_ideas");
-        return new Response(approvedRaw || "[]", { headers: jsonHeaders });
+        const [approvedRaw, deletedRaw] = await Promise.all([
+          env.FTT_STORE.get("approved_ideas"),
+          env.FTT_STORE.get("deleted_guides")
+        ]);
+        return new Response(
+          JSON.stringify({
+            guides: approvedRaw ? JSON.parse(approvedRaw) : [],
+            deletedIds: deletedRaw ? JSON.parse(deletedRaw) : []
+          }),
+          { headers: jsonHeaders }
+        );
       } catch (err) {
-        return new Response("[]", { headers: jsonHeaders });
+        return new Response(JSON.stringify({ guides: [], deletedIds: [] }), { headers: jsonHeaders });
       }
     }
 
-    // 9. Admin Moderation Endpoints
+    // 11. Admin Moderation Endpoints
     if (url.pathname === "/api/admin/pending" && request.method === "POST") {
       const { adminKey } = await request.json();
       if (!env.ADMIN_KEY || adminKey !== env.ADMIN_KEY) {

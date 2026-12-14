@@ -6,6 +6,7 @@
 <title>Fast Track Therapy - Accessible Recipes & Visual Stories</title>
 <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
 <script src="./data.js"></script>
+<script src="./images.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap');
 
@@ -159,7 +160,7 @@ button, .ftt-library-tile, .ftt-dot-btn, .ftt-nav-btn, .ftt-toggle-option, label
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 10px 18px;
+  padding: 10px 16px;
   border-radius: var(--ftt-radius-card);
   font-family: var(--ftt-font-heading);
   font-weight: 700;
@@ -393,7 +394,7 @@ button, .ftt-library-tile, .ftt-dot-btn, .ftt-nav-btn, .ftt-toggle-option, label
   overflow-y: auto;
 }
 .ftt-card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.ftt-card-actions .ftt-btn { flex: 1; min-width: 100px; }
+.ftt-card-actions .ftt-btn { flex: 1; min-width: 90px; }
 
 /* === Carousel Controls === */
 .ftt-carousel-controls {
@@ -949,7 +950,7 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
 
       <!-- Sharing & Save Card -->
       <section class="ftt-creator-card">
-        <div class="ftt-between-row" style="margin-bottom:16px;">
+        <div class="ftt-between-row" id="ftt-visibility-row" style="margin-bottom:16px;">
           <div>
             <strong style="font-family:var(--ftt-font-heading); font-size:15px; color:var(--ftt-dark-green); display:block;">Sharing</strong>
             <span id="ftt-visibility-hint" style="font-size:13px; color:var(--ftt-charcoal);">Private saves only on this device.</span>
@@ -1023,6 +1024,7 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
 
   let allItems = [];
   let pendingItems = [];
+  let deletedIds = new Set();
   let adminPassphrase = '';
   let filteredItems = [];
   let browseMode = 'recipe';
@@ -1045,12 +1047,18 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     let communityApproved = [];
     try {
       const res = await fetch('/api/approved-guides');
-      if (res.ok) communityApproved = await res.json();
+      if (res.ok) {
+        const data = await res.json();
+        communityApproved = Array.isArray(data) ? data : (data.guides || []);
+        (data.deletedIds || []).forEach(id => deletedIds.add(id));
+      }
     } catch (e) {}
 
     const map = new Map();
-    [...localCustom, ...communityApproved, ...DEFAULT_ITEMS].forEach(item => {
-      if (!map.has(item.id)) map.set(item.id, item);
+    [...communityApproved, ...localCustom, ...DEFAULT_ITEMS].forEach(item => {
+      if (!deletedIds.has(item.id) && !map.has(item.id)) {
+        map.set(item.id, item);
+      }
     });
     allItems = Array.from(map.values());
 
@@ -1158,6 +1166,33 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     }
     document.getElementById('ftt-admin-status-text').innerText = `Admin active (${pendingItems.length} waiting)`;
     fttFilterSearch();
+  };
+
+  /* === Admin Delete Any Guide === */
+  window.fttDeleteGuide = async function (id) {
+    if (!adminPassphrase) return;
+    if (!confirm("Delete this recipe or visual story for everyone?")) return;
+
+    try {
+      const res = await fetch('/api/admin/delete-guide', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminKey: adminPassphrase, id })
+      });
+      if (!res.ok) return alert("Could not delete item.");
+
+      deletedIds.add(id);
+      pendingItems = pendingItems.filter(x => x.id !== id);
+      allItems = allItems.filter(x => x.id !== id);
+
+      const localExisting = JSON.parse(localStorage.getItem('FTT_CUSTOM_GUIDES_V4') || '[]');
+      localStorage.setItem('FTT_CUSTOM_GUIDES_V4', JSON.stringify(localExisting.filter(x => x.id !== id)));
+
+      document.getElementById('ftt-admin-status-text').innerText = `Admin active (${pendingItems.length} waiting)`;
+      fttFilterSearch();
+    } catch (e) {
+      alert("Error deleting item.");
+    }
   };
 
   /* === Admin Clear Old Image Cache === */
@@ -1373,6 +1408,7 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     const combined = adminPassphrase ? [...pendingItems, ...allItems] : allItems;
 
     filteredItems = combined.filter(r => {
+      if (deletedIds.has(r.id)) return false;
       const itemType = r.type || 'recipe';
       if (itemType !== browseMode) return false;
       if (cat === 'PENDING_ONLY' && !r._isPending) return false;
@@ -1414,9 +1450,11 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
         ? `<div class="ftt-card-visual"><img src="${coverUrl}" alt="${r.title}" loading="${i === 0 ? 'eager' : 'lazy'}" /></div>`
         : '';
       const pendingTag = r._isPending ? `<span class="ftt-status-tag">Pending</span>` : '';
-      const adminButtons = r._isPending
-        ? `<button type="button" class="ftt-btn" onclick="fttModerateIdea('${r.id}', 'approve')">Approve</button>
-           <button type="button" class="ftt-btn-danger" onclick="fttModerateIdea('${r.id}', 'reject')">Reject</button>`
+      const pendingButtons = r._isPending
+        ? `<button type="button" class="ftt-btn" onclick="fttModerateIdea('${r.id}', 'approve')">Approve</button>`
+        : '';
+      const adminDeleteBtn = adminPassphrase
+        ? `<button type="button" class="ftt-btn-danger" onclick="fttDeleteGuide('${r.id}')">Delete</button>`
         : '';
 
       return `
@@ -1434,7 +1472,8 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
             <div class="ftt-card-actions">
               <button type="button" class="ftt-btn" onclick="fttStartGuide('${r.id}')">Start</button>
               <button type="button" class="ftt-btn-white" onclick="fttEditGuide('${r.id}')">Edit</button>
-              ${adminButtons}
+              ${pendingButtons}
+              ${adminDeleteBtn}
             </div>
           </article>
         </div>`;
@@ -1698,7 +1737,7 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     }
   };
 
-  /* ==== Photo Library Search & AI Picture Generation ==== */
+  /* ==== Photo Library Search (Merges Local public/images.js + KV Cache) & AI Picture Generation ==== */
   window.fttOpenImageLibrary = function (type, id) {
     activeLibraryContext = { type, id };
     document.getElementById('ftt-library-modal').style.display = 'flex';
@@ -1718,17 +1757,25 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
   async function fetchCachedImages(q) {
     const grid = document.getElementById('ftt-library-grid');
     grid.innerHTML = '<div style="padding:16px; color:var(--ftt-charcoal);">Loading pictures...</div>';
+
+    const lowerQ = q.toLowerCase();
+    const localImages = Array.isArray(window.FTT_IMAGES) ? window.FTT_IMAGES : [];
+    const localMatches = lowerQ
+      ? localImages.filter(img => (img.name || '').toLowerCase().includes(lowerQ)).slice(0, 36)
+      : localImages.slice(0, 36);
+
+    let kvItems = [];
     try {
       const res = await fetch(`/api/cached-images?q=${encodeURIComponent(q)}`);
-      const items = await res.json();
-      grid.innerHTML = items.length ? items.map(i => `
-        <div class="ftt-library-tile" onclick="fttSelectLibraryPhoto('${i.url}')">
-          <img src="${i.url}" alt="${i.name}" loading="lazy" />
-          <span style="font-size:11px; font-weight:700; color:var(--ftt-dark-green); display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:4px;">${i.name}</span>
-        </div>`).join('') : '<div style="padding:20px; text-align:center; width:100%;">No pictures found. Click Generate to create one.</div>';
-    } catch (e) {
-      grid.innerHTML = '<div style="padding:16px;">Could not load pictures.</div>';
-    }
+      if (res.ok) kvItems = await res.json();
+    } catch (e) {}
+
+    const combined = [...kvItems, ...localMatches];
+    grid.innerHTML = combined.length ? combined.map(i => `
+      <div class="ftt-library-tile" onclick="fttSelectLibraryPhoto('${i.url}')">
+        <img src="${i.url}" alt="${i.name}" loading="lazy" />
+        <span style="font-size:11px; font-weight:700; color:var(--ftt-dark-green); display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:4px;">${i.name}</span>
+      </div>`).join('') : '<div style="padding:20px; text-align:center; width:100%;">No pictures found. Click Generate to create one.</div>';
   }
 
   window.fttSelectLibraryPhoto = function (url) {
@@ -1885,6 +1932,18 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     catSelect.innerHTML = cats.map(c => `<option value="${c}" ${c === selectedCat ? 'selected' : ''}>${c}</option>`).join('');
   }
 
+  function syncCreatorFooterForMode() {
+    const visRow = document.getElementById('ftt-visibility-row');
+    const submitBtn = document.getElementById('ftt-creator-submit-btn');
+    if (adminPassphrase) {
+      visRow.style.display = 'none';
+      submitBtn.innerText = 'Save & Publish';
+    } else {
+      visRow.style.display = 'flex';
+      fttSetVisibility(creatorVisibility);
+    }
+  }
+
   window.fttSetVisibility = function (mode) {
     creatorVisibility = mode;
     const toggle = document.getElementById('ftt-visibility-toggle');
@@ -2027,6 +2086,7 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     document.getElementById('ftt-recipe-form').reset();
     document.getElementById('new-type').value = browseMode;
     fttSetVisibility('private');
+    syncCreatorFooterForMode();
     fttToggleCreatorType();
     document.getElementById('ftt-ingredients-builder-list').innerHTML = '';
     document.getElementById('ftt-utensils-builder-list').innerHTML = '';
@@ -2046,6 +2106,7 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     document.getElementById('edit-item-id').value = item.id;
     document.getElementById('new-type').value = itemType;
     fttSetVisibility('private');
+    syncCreatorFooterForMode();
     fttToggleCreatorType();
     populateCreatorCategories(itemType, item.category);
 
@@ -2110,10 +2171,50 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
       steps
     };
 
+    const submitBtn = document.getElementById('ftt-creator-submit-btn');
+
+    // If Admin is unlocked, automatically save, publish, and share for all visitors
+    if (adminPassphrase) {
+      submitBtn.disabled = true;
+      submitBtn.innerText = 'Publishing...';
+      try {
+        const res = await fetch('/api/admin/upsert-guide', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            adminKey: adminPassphrase,
+            guide: guideObj,
+            previousId: existingId
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Publish failed');
+
+        const publishedGuide = data.guide || guideObj;
+        pendingItems = pendingItems.filter(x => x.id !== existingId && x.id !== publishedGuide.id);
+        deletedIds.delete(publishedGuide.id);
+
+        const idx = allItems.findIndex(x => x.id === existingId || x.id === publishedGuide.id);
+        if (idx >= 0) allItems[idx] = publishedGuide;
+        else allItems.unshift(publishedGuide);
+
+        document.getElementById('ftt-admin-status-text').innerText = `Admin active (${pendingItems.length} waiting)`;
+        fttSetBrowseMode(publishedGuide.type || 'recipe', false);
+        fttStartGuide(publishedGuide.id);
+        return;
+      } catch (err) {
+        alert("Could not publish right now: " + err.message);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerText = 'Save & Publish';
+      }
+      return;
+    }
+
+    // Standard visitor flow (Private local save or Public submission for review)
     saveCustomItem(guideObj);
 
     if (creatorVisibility === 'public') {
-      const submitBtn = document.getElementById('ftt-creator-submit-btn');
       submitBtn.disabled = true;
       submitBtn.innerText = 'Sending...';
       try {

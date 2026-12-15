@@ -4,23 +4,30 @@ export default {
     const url = new URL(request.url);
     const jsonHeaders = { "Content-Type": "application/json" };
 
-    // 1. Search Public AI & Bulk Visual Cache by Description
+    // 1. Search Public AI & Bulk Visual Cache Strictly Filtered by Domain (recipe vs routine)
     if (url.pathname === "/api/cached-images" && request.method === "GET") {
       try {
         const q = (url.searchParams.get("q") || "").toLowerCase().trim();
+        const reqType = url.searchParams.get("type") === "routine" ? "routine" : "recipe";
         const indexRaw = await env.FTT_STORE.get("img_index");
         const index = indexRaw ? JSON.parse(indexRaw) : [];
+
+        const domainItems = index.filter(item => {
+          const itemDomain = item.guideType || (String(item.key || "").startsWith("routine:") ? "routine" : "recipe");
+          return itemDomain === reqType;
+        });
+
         const matches = q
-          ? index.filter(item =>
+          ? domainItems.filter(item =>
               (item.prompt || "").toLowerCase().includes(q) ||
               (item.tags || "").toLowerCase().includes(q)
             )
-          : index.slice(0, 36);
+          : domainItems.slice(0, 36);
 
         const results = await Promise.all(
           matches.slice(0, 24).map(async (meta) => {
             const dataUrl = await env.FTT_STORE.get(`img:${meta.key}`);
-            return dataUrl ? { name: meta.prompt, url: dataUrl } : null;
+            return dataUrl ? { name: meta.prompt, url: dataUrl, guideType: reqType } : null;
           })
         );
         return new Response(JSON.stringify(results.filter(Boolean)), { headers: jsonHeaders });
@@ -29,7 +36,7 @@ export default {
       }
     }
 
-    // 2. Generate & Cache High-Contrast Image-Only Visual (Domain-Isolated, No Text)
+    // 2. Generate & Cache High-Contrast Image-Only Visual (Strictly Domain-Isolated)
     if (url.pathname === "/api/generate-image" && request.method === "POST") {
       try {
         const body = await request.json();
@@ -52,8 +59,8 @@ export default {
           : "Centered single object with wide padding around all edges, zoomed out isolated subject";
 
         const domainGuard = guideType === "routine"
-          ? "Everyday personal care or home daily living scene. Never include kitchen appliances, microwaves, ovens, oven mitts, or cooking utensils."
-          : "Home kitchen cooking scene.";
+          ? "Everyday personal care, hygiene, or home daily living routine scene. Never include kitchen appliances, microwaves, ovens, oven mitts, food, or cooking utensils."
+          : "Home kitchen cooking or food preparation scene.";
 
         const styledPrompt = `Wordless visual-only illustration, completely blank surfaces with zero writing, simple high-contrast flat cartoon art with bold dark outlines on a solid soft light background (#EDF8F7). ${domainGuard} ${framing}. Subject: ${rawPrompt}.`;
 
@@ -103,7 +110,7 @@ export default {
       }
     }
 
-    // 3. AI Full Recipe or Visual Story Generator (Supports Long Inputs + Atomic Single-Action Steps)
+    // 3. AI Full Recipe or Visual Story Generator
     if (url.pathname === "/api/generate-guide" && request.method === "POST") {
       try {
         const body = await request.json();
@@ -202,21 +209,22 @@ export default {
       return new Response(JSON.stringify({ status: "cleared", deleted: index.length }), { headers: jsonHeaders });
     }
 
-    // 5. Admin Bulk Photo Upload & Style Reference Management
+    // 5. Admin Bulk Photo Upload (Strictly Tagged as recipe or routine) & Style Reference Management
     if (url.pathname === "/api/admin/bulk-images" && request.method === "POST") {
-      const { adminKey, items } = await request.json();
+      const { adminKey, items, guideType } = await request.json();
       if (!env.ADMIN_KEY || adminKey !== env.ADMIN_KEY) {
         return new Response(JSON.stringify({ error: "Incorrect admin password." }), { status: 401, headers: jsonHeaders });
       }
+      const domain = guideType === "routine" ? "routine" : "recipe";
       const indexRaw = await env.FTT_STORE.get("img_index");
       const index = indexRaw ? JSON.parse(indexRaw) : [];
 
       for (const item of (items || []).slice(0, 40)) {
         const label = String(item.name || "").trim().slice(0, 120);
         if (!label || !item.url) continue;
-        const key = `upload:${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now().toString(36)}`;
+        const key = `${domain}:upload:${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now().toString(36)}`;
         await env.FTT_STORE.put(`img:${key}`, item.url);
-        index.unshift({ key, prompt: label, context: "bulk", createdAt: Date.now() });
+        index.unshift({ key, prompt: label, context: "bulk", guideType: domain, createdAt: Date.now() });
       }
 
       await env.FTT_STORE.put("img_index", JSON.stringify(index.slice(0, 600)));

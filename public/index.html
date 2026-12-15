@@ -1042,6 +1042,8 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
   let activeTimers = {};
   let activeLibraryContext = null;
   let activeAiContext = null;
+  let pendingReviewImage = '';
+  let pendingReviewPrompt = '';
   let searchDebounceTimer = null;
 
   async function init() {
@@ -1138,6 +1140,7 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
       document.getElementById('ftt-admin-active-group').style.display = 'flex';
       document.getElementById('ftt-admin-status-text').innerText = `Admin active (${pendingItems.length} waiting)`;
       loadAdminStyleRefs();
+      fttManageVisualTraining('get');
       fttSetBrowseMode(browseMode, false);
     } catch (e) {
       alert("Could not connect to admin queue.");
@@ -1238,19 +1241,20 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
 
     const tasks = [];
     allItems.forEach(item => {
+      const gType = item.type || 'recipe';
       (item.steps || []).forEach(step => {
         if (!step.image && step.text) {
-          tasks.push({ target: step, prompt: step.text, context: 'step', maxDim: 540 });
+          tasks.push({ target: step, prompt: step.text, context: 'step', guideType: gType, maxDim: 540 });
         }
       });
       (item.ingredients || []).forEach(ing => {
         if (typeof ing === 'object' && !ing.image && ing.name) {
-          tasks.push({ target: ing, prompt: ing.name, context: 'item', maxDim: 320 });
+          tasks.push({ target: ing, prompt: ing.name, context: 'item', guideType: gType, maxDim: 320 });
         }
       });
       (item.tools || []).forEach(tool => {
         if (typeof tool === 'object' && !tool.image && tool.name) {
-          tasks.push({ target: tool, prompt: tool.name, context: 'item', maxDim: 320 });
+          tasks.push({ target: tool, prompt: tool.name, context: 'item', guideType: gType, maxDim: 320 });
         }
       });
     });
@@ -1269,11 +1273,24 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
         const res = await fetch('/api/generate-image', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt: task.prompt, context: task.context })
+          body: JSON.stringify({ prompt: task.prompt, context: task.context, guideType: task.guideType })
         });
         const data = await res.json();
         if (res.ok && data.image) {
-          task.target.image = await compressDataUrlAsync(data.image, task.maxDim, 0.72);
+          const compressed = await compressDataUrlAsync(data.image, task.maxDim, 0.72);
+          task.target.image = compressed;
+          await fetch('/api/image-feedback', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              prompt: task.prompt,
+              comment: '',
+              context: task.context,
+              guideType: task.guideType,
+              approved: true,
+              image: compressed
+            })
+          });
         }
       } catch (e) {}
     }
@@ -1297,7 +1314,7 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     fttFilterSearch();
   };
 
-  /* === Admin Bulk Photo Upload & Style Refs === */
+  /* === Admin Bulk Photo Upload (Separated by Recipe vs Visual Story) & Style Refs === */
   window.fttBulkUploadPhotos = async function (event) {
     const files = Array.from(event.target.files || []);
     if (!files.length || !adminPassphrase) return;
@@ -1370,6 +1387,25 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     if (!box) return;
     box.innerHTML = (refs || []).map(url => `<div class="ftt-style-ref-thumb"><img src="${url}" alt="Style reference" /></div>`).join('');
   }
+
+  window.fttManageVisualTraining = async function (action = 'get') {
+    if (!adminPassphrase) return;
+    const textEl = document.getElementById('ftt-learned-rules-text');
+    if (textEl && action !== 'get') textEl.innerText = "Updating AI training...";
+    try {
+      const res = await fetch('/api/admin/visual-training', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminKey: adminPassphrase, action })
+      });
+      if (res.ok && textEl) {
+        const data = await res.json();
+        textEl.innerText = data.rules
+          ? `Learned rules (${data.count} ratings): ${data.rules}`
+          : `No custom rules learned yet (${data.count || 0} ratings logged).`;
+      }
+    } catch (e) {}
+  };
 
   function fileToCompressedDataUrl(file, maxDim, quality) {
     return new Promise((resolve) => {
@@ -1697,9 +1733,7 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     fttSetBrowseMode(itemObj.type || 'recipe', false);
   }
 
-  /* ==== AI Full Guide Generator === */
-  /* ==== Auto-Match Text Against Local + Cached Photo Library === */
- /* ==== Strict Domain-Separated Local Image Partitioning === */
+  /* ==== Strict Domain-Separated Local Image Partitioning === */
   function getLocalImagesForDomain(guideType) {
     const allLocal = Array.isArray(window.FTT_IMAGES) ? window.FTT_IMAGES : [];
     const isStoryPath = (url) => /^(\.\/)?img\/(stories|routines|visual-stories)\//i.test(url || '');
@@ -1865,21 +1899,30 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     fttCloseImageLibrary();
   };
 
+  /* ==== AI Picture Generator & Large Thumbs-Up / Thumbs-Down Review ==== */
   window.fttOpenAiModal = function (type, id) {
     activeAiContext = { type, id };
+    pendingReviewImage = '';
+    pendingReviewPrompt = '';
+    document.getElementById('ftt-ai-modal-title').innerText = 'Create Picture';
+    document.getElementById('ftt-ai-prompt-stage').style.display = 'block';
+    document.getElementById('ftt-ai-review-stage').style.display = 'none';
     document.getElementById('ftt-ai-prompt').value = '';
+    document.getElementById('ftt-ai-feedback-comment').value = '';
     document.getElementById('ftt-ai-status').style.display = 'none';
+    document.getElementById('ftt-ai-review-status').style.display = 'none';
     document.getElementById('ftt-ai-run-btn').disabled = false;
     document.getElementById('ftt-ai-modal').style.display = 'flex';
   };
   window.fttCloseAiModal = () => document.getElementById('ftt-ai-modal').style.display = 'none';
 
-  window.fttRunAiGeneration = async function () {
+  window.fttRunAiGeneration = async function (regenerate = false) {
     const prompt = document.getElementById('ftt-ai-prompt').value.trim();
     if (!prompt) return alert("Please type what you want to see.");
     const status = document.getElementById('ftt-ai-status');
     const btn = document.getElementById('ftt-ai-run-btn');
     const context = activeAiContext?.type === 'step' ? 'step' : 'item';
+    const guideType = document.getElementById('new-type')?.value || 'recipe';
 
     btn.disabled = true;
     status.innerText = "Creating picture...";
@@ -1889,19 +1932,78 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
       const res = await fetch('/api/generate-image', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, context })
+        body: JSON.stringify({ prompt, context, guideType, regenerate })
       });
       const data = await res.json();
       if (!res.ok || !data.image) throw new Error(data.error || "Could not create picture");
 
-      const maxDim = context === 'step' ? 540 : 320;
-      compressDataUrl(data.image, maxDim, 0.72, (compressed) => {
-        applyVisualToContext(activeAiContext, compressed);
-        fttCloseAiModal();
-      });
+      pendingReviewImage = data.image;
+      pendingReviewPrompt = prompt;
+
+      document.getElementById('ftt-ai-modal-title').innerText = 'Review Picture';
+      document.getElementById('ftt-ai-review-img').src = data.image;
+      document.getElementById('ftt-ai-feedback-comment').value = '';
+      document.getElementById('ftt-ai-review-status').style.display = 'none';
+      document.getElementById('ftt-ai-approve-btn').disabled = false;
+      document.getElementById('ftt-ai-deny-btn').disabled = false;
+      document.getElementById('ftt-ai-prompt-stage').style.display = 'none';
+      document.getElementById('ftt-ai-review-stage').style.display = 'flex';
     } catch (err) {
       status.innerText = "Error: " + err.message;
+    } finally {
       btn.disabled = false;
+    }
+  };
+
+  window.fttSubmitImageReview = async function (approved) {
+    const comment = document.getElementById('ftt-ai-feedback-comment').value.trim();
+    const reviewStatus = document.getElementById('ftt-ai-review-status');
+    const approveBtn = document.getElementById('ftt-ai-approve-btn');
+    const denyBtn = document.getElementById('ftt-ai-deny-btn');
+    const context = activeAiContext?.type === 'step' ? 'step' : 'item';
+    const guideType = document.getElementById('new-type')?.value || 'recipe';
+
+    approveBtn.disabled = true;
+    denyBtn.disabled = true;
+    reviewStatus.innerText = approved ? "Saving and training AI..." : "Rejecting picture and training AI...";
+    reviewStatus.style.display = 'block';
+
+    const maxDim = context === 'step' ? 540 : 320;
+    const compressedForCache = approved
+      ? await compressDataUrlAsync(pendingReviewImage, maxDim, 0.72)
+      : '';
+
+    try {
+      await fetch('/api/image-feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: pendingReviewPrompt,
+          comment,
+          context,
+          guideType,
+          approved,
+          image: compressedForCache
+        })
+      });
+    } catch (e) {}
+
+    if (approved && compressedForCache) {
+      applyVisualToContext(activeAiContext, compressedForCache);
+      pendingReviewImage = '';
+      pendingReviewPrompt = '';
+      fttCloseAiModal();
+    } else {
+      // Thumbed down: discard image completely, never insert or save it, and return to prompt screen
+      pendingReviewImage = '';
+      document.getElementById('ftt-ai-review-img').src = '';
+      document.getElementById('ftt-ai-modal-title').innerText = 'Create Picture';
+      document.getElementById('ftt-ai-review-stage').style.display = 'none';
+      document.getElementById('ftt-ai-prompt-stage').style.display = 'block';
+      document.getElementById('ftt-ai-run-btn').setAttribute('onclick', 'fttRunAiGeneration(true)');
+      const status = document.getElementById('ftt-ai-status');
+      status.innerText = "Picture rejected. Adjust your description or click Create to generate a new one.";
+      status.style.display = 'block';
     }
   };
 
@@ -2255,7 +2357,6 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
 
     const submitBtn = document.getElementById('ftt-creator-submit-btn');
 
-    // If Admin is unlocked, automatically save, publish, and share for all visitors
     if (adminPassphrase) {
       submitBtn.disabled = true;
       submitBtn.innerText = 'Publishing...';
@@ -2293,7 +2394,6 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
       return;
     }
 
-    // Standard visitor flow (Private local save or Public submission for review)
     saveCustomItem(guideObj);
 
     if (creatorVisibility === 'public') {

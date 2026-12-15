@@ -797,11 +797,17 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
 
           <div class="ftt-admin-subbox">
             <strong style="font-family:var(--ftt-font-heading); font-size:14px; color:var(--ftt-dark-green);">Bulk Photo Upload</strong>
-            <p style="font-size:13px; margin:4px 0 10px;">Upload photos to the Photo Library. File names become search words.</p>
-            <label class="ftt-btn-small ftt-btn-small--green" style="margin:0;">
-              Choose Photos
-              <input type="file" accept="image/*" multiple style="display:none;" onchange="fttBulkUploadPhotos(event)" />
-            </label>
+            <p style="font-size:13px; margin:4px 0 10px;">Upload photos to either the Recipes or Visual Stories library.</p>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <select id="ftt-bulk-domain" class="ftt-input" style="width:auto; padding:6px 10px; font-size:12px;" aria-label="Target library">
+                <option value="recipe">Recipes</option>
+                <option value="routine">Visual Stories</option>
+              </select>
+              <label class="ftt-btn-small ftt-btn-small--green" style="margin:0;">
+                Choose Photos
+                <input type="file" accept="image/*" multiple style="display:none;" onchange="fttBulkUploadPhotos(event)" />
+              </label>
+            </div>
             <span id="ftt-bulk-status" style="font-size:12px; font-weight:700; color:var(--ftt-teal); display:block; margin-top:6px;"></span>
           </div>
 
@@ -1295,6 +1301,7 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
   window.fttBulkUploadPhotos = async function (event) {
     const files = Array.from(event.target.files || []);
     if (!files.length || !adminPassphrase) return;
+    const guideType = document.getElementById('ftt-bulk-domain')?.value || 'recipe';
     const statusEl = document.getElementById('ftt-bulk-status');
     statusEl.innerText = `Preparing ${files.length} photos...`;
 
@@ -1311,10 +1318,10 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     const res = await fetch('/api/admin/bulk-images', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ adminKey: adminPassphrase, items })
+      body: JSON.stringify({ adminKey: adminPassphrase, items, guideType })
     });
     if (res.ok) {
-      statusEl.innerText = `Added ${items.length} photos to library.`;
+      statusEl.innerText = `Added ${items.length} photos to ${guideType === 'routine' ? 'Visual Stories' : 'Recipes'}.`;
     } else {
       statusEl.innerText = "Upload failed.";
     }
@@ -1692,11 +1699,21 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
 
   /* ==== AI Full Guide Generator === */
   /* ==== Auto-Match Text Against Local + Cached Photo Library === */
- /* ==== Strict Domain-Safe Photo Library Matcher === */
-  function findBestLibraryImage(phrase, pool, guideType = 'recipe') {
+ /* ==== Strict Domain-Separated Local Image Partitioning === */
+  function getLocalImagesForDomain(guideType) {
+    const allLocal = Array.isArray(window.FTT_IMAGES) ? window.FTT_IMAGES : [];
+    const isStoryPath = (url) => /^(\.\/)?img\/(stories|routines|visual-stories)\//i.test(url || '');
+
+    if (guideType === 'routine') {
+      return allLocal.filter(img => isStoryPath(img.url));
+    }
+    return allLocal.filter(img => !isStoryPath(img.url));
+  }
+
+  /* ==== Folder-Aware & Domain-Separated Photo Library Matcher === */
+  function findBestLibraryImage(phrase, pool, guideType = 'recipe', role = 'step') {
     if (!phrase || !pool.length) return '';
     const stopWords = new Set(['with', 'from', 'into', 'onto', 'your', 'then', 'that', 'this', 'slices', 'slice', 'tablespoon', 'tablespoons', 'teaspoon', 'cup', 'cups', 'fresh', 'for', 'and', 'the', 'put', 'place', 'turn', 'step', 'check', 'get', 'use']);
-    const kitchenBlocked = new Set(['oven', 'mitt', 'microwave', 'stove', 'frying', 'pan', 'spatula', 'toaster', 'kettle', 'saucepan', 'knife', 'grater', 'whisk']);
 
     const words = phrase.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !stopWords.has(w));
     if (!words.length) return '';
@@ -1705,30 +1722,31 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     let bestScore = 0;
 
     for (const item of pool) {
+      const rawUrl = item.url || '';
       const label = (item.name || '').toLowerCase();
       const labelWords = label.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/);
-
-      // Block kitchen items from matching personal care / daily routine steps
-      if (guideType === 'routine' && labelWords.some(lw => kitchenBlocked.has(lw))) {
-        continue;
-      }
 
       let score = 0;
       for (const w of words) {
         if (labelWords.includes(w)) {
-          score += w.length * 2; // Exact word match
+          score += w.length * 2;
         } else if (w.length >= 4 && label.includes(w)) {
           score += w.length;
         }
       }
 
+      if (score > 0 && guideType === 'recipe') {
+        if (role === 'step' && rawUrl.includes('/actions/')) score += 5;
+        if (role === 'tool' && (rawUrl.includes('/kitchen tools') || rawUrl.includes('/appliances/'))) score += 5;
+        if (role === 'ingredient' && !rawUrl.includes('/actions/') && !rawUrl.includes('/kitchen tools') && !rawUrl.includes('/appliances/')) score += 4;
+      }
+
       if (score > bestScore) {
         bestScore = score;
-        bestUrl = item.url || '';
+        bestUrl = rawUrl.startsWith('data:') ? rawUrl : encodeURI(rawUrl);
       }
     }
 
-    // Require a strong match (at least 6 points) so unrelated images are never attached
     return bestScore >= 6 ? bestUrl : '';
   }
 
@@ -1751,7 +1769,7 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ details, type })
         }),
-        fetch('/api/cached-images?q=').catch(() => null)
+        fetch(`/api/cached-images?type=${encodeURIComponent(type)}&q=`).catch(() => null)
       ]);
 
       const data = await guideRes.json();
@@ -1761,7 +1779,7 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
       if (cacheRes && cacheRes.ok) {
         try { kvImages = await cacheRes.json(); } catch (e) {}
       }
-      const localImages = Array.isArray(window.FTT_IMAGES) ? window.FTT_IMAGES : [];
+      const localImages = getLocalImagesForDomain(type);
       const photoPool = [...kvImages, ...localImages];
 
       if (data.title) document.getElementById('new-title').value = data.title;
@@ -1773,19 +1791,19 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
       if (type === 'recipe') {
         document.getElementById('ftt-ingredients-builder-list').innerHTML = '';
         (data.ingredients || []).forEach(ing => {
-          fttAddVisualIngredient(ing, findBestLibraryImage(ing, photoPool, 'recipe'));
+          fttAddVisualIngredient(ing, findBestLibraryImage(ing, photoPool, 'recipe', 'ingredient'));
         });
 
         document.getElementById('ftt-utensils-builder-list').innerHTML = '';
         (data.tools || []).forEach(tool => {
-          fttAddVisualUtensil(tool, findBestLibraryImage(tool, photoPool, 'recipe'));
+          fttAddVisualUtensil(tool, findBestLibraryImage(tool, photoPool, 'recipe', 'tool'));
         });
       }
 
       document.getElementById('ftt-steps-builder-list').innerHTML = '';
       (data.steps || []).forEach(s => {
         const searchKey = s.imageKeyword || s.text || '';
-        const matchedImg = findBestLibraryImage(searchKey, photoPool, type);
+        const matchedImg = findBestLibraryImage(searchKey, photoPool, type, 'step');
         fttInsertStepAfter(null, s.text || '', s.timerSeconds || 0, s.warning || '', matchedImg);
       });
 
@@ -1797,7 +1815,7 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
     }
   };
 
-  /* ==== Photo Library Search (Merges Local public/images.js + KV Cache) & AI Picture Generation ==== */
+  /* ==== Photo Library Search (Strictly Separated by Recipe vs Visual Story) ==== */
   window.fttOpenImageLibrary = function (type, id) {
     activeLibraryContext = { type, id };
     document.getElementById('ftt-library-modal').style.display = 'flex';
@@ -1816,26 +1834,30 @@ label { display: block; font-family: var(--ftt-font-heading); font-weight: 700; 
 
   async function fetchCachedImages(q) {
     const grid = document.getElementById('ftt-library-grid');
+    const guideType = document.getElementById('new-type')?.value || 'recipe';
     grid.innerHTML = '<div style="padding:16px; color:var(--ftt-charcoal);">Loading pictures...</div>';
 
     const lowerQ = q.toLowerCase();
-    const localImages = Array.isArray(window.FTT_IMAGES) ? window.FTT_IMAGES : [];
+    const localImages = getLocalImagesForDomain(guideType);
     const localMatches = lowerQ
-      ? localImages.filter(img => (img.name || '').toLowerCase().includes(lowerQ)).slice(0, 36)
-      : localImages.slice(0, 36);
+      ? localImages.filter(img => (img.name || '').toLowerCase().includes(lowerQ)).slice(0, 48)
+      : localImages.slice(0, 48);
 
     let kvItems = [];
     try {
-      const res = await fetch(`/api/cached-images?q=${encodeURIComponent(q)}`);
+      const res = await fetch(`/api/cached-images?type=${encodeURIComponent(guideType)}&q=${encodeURIComponent(q)}`);
       if (res.ok) kvItems = await res.json();
     } catch (e) {}
 
     const combined = [...kvItems, ...localMatches];
-    grid.innerHTML = combined.length ? combined.map(i => `
-      <div class="ftt-library-tile" onclick="fttSelectLibraryPhoto('${i.url}')">
-        <img src="${i.url}" alt="${i.name}" loading="lazy" />
-        <span style="font-size:11px; font-weight:700; color:var(--ftt-dark-green); display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:4px;">${i.name}</span>
-      </div>`).join('') : '<div style="padding:20px; text-align:center; width:100%;">No pictures found. Click Generate to create one.</div>';
+    grid.innerHTML = combined.length ? combined.map(i => {
+      const safeUrl = (i.url || '').startsWith('data:') ? i.url : encodeURI(i.url || '');
+      return `
+        <div class="ftt-library-tile" onclick="fttSelectLibraryPhoto('${safeUrl}')">
+          <img src="${safeUrl}" alt="${i.name}" loading="lazy" />
+          <span style="font-size:11px; font-weight:700; color:var(--ftt-dark-green); display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:4px;">${i.name}</span>
+        </div>`;
+    }).join('') : `<div style="padding:20px; text-align:center; width:100%;">No ${guideType === 'routine' ? 'Visual Story' : 'Recipe'} pictures found. Click Generate or Upload to add one.</div>`;
   }
 
   window.fttSelectLibraryPhoto = function (url) {
